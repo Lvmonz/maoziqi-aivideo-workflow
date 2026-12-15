@@ -17,16 +17,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install FFmpeg & Python dependencies
+      - name: 安装 FFmpeg 和已锁定的测试依赖
         run: |
           sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
-      - name: Secret hygiene check
+          python -m pip install -r requirements.txt -c requirements-ci-py312.txt
+          python -m pip check
+      - name: 检查跟踪文件，只输出匹配的路径
         run: |
-          ! grep -rnE "ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|RUNNINGHUB_API_KEY\s*=\s*['\"]?[A-Za-z0-9]{16,}" . --exclude-dir=.git
-      - name: Run full offline unit tests & CLI smoke checks
-        run: |
-          python -m unittest discover -s tests -v
-          python scripts/maoziqi_workflow_cli.py --help >/dev/null
-          python tools/runninghub/rh_tool.py --help >/dev/null
+          if git grep -IlE "ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|RUNNINGHUB_API_KEY[[:space:]]*=[[:space:]]*['\"]?[A-Za-z0-9]{16,}"; then
+            exit 1
+          else
+            test "$?" = 1
+          fi
+      - name: 离线测试与命令行检查
+        run: make check PYTHON=python

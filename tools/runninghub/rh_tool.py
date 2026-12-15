@@ -25,6 +25,7 @@ SKILL_ROOT = Path(__file__).resolve().parents[2]
 if str(SKILL_ROOT) not in sys.path:
     sys.path.insert(0, str(SKILL_ROOT))
 
+from tools.runninghub.rh_budget import FLASH_RATE, WAN_480P_RATE, WAN_RATE, workflow_budget
 from tools.runninghub.rh_client import (  # noqa: E402
     CANVAS_MCP_URL,
     RhCanvasMcpClient,
@@ -149,38 +150,25 @@ def setup_agent_mcp(client_target: str = "all", mode: str = "both") -> dict[str,
             results[cli_name] = {"installed": False, "skipped": f"{cli_name} 未安装"}
             continue
         actions: list[str] = []
+        result = results[cli_name] = {"installed": True, "actions": actions}
         try:
-            if cli_name == "codex":
-                if mode in ("remote", "both"):
-                    subprocess.run([bin_path, "mcp", "add", "rhTV", "--url", CANVAS_MCP_URL], check=False, capture_output=True, text=True)
-                    actions.append(f"registered remote rhTV -> {CANVAS_MCP_URL} (run `codex mcp login rhTV` if first time)")
-                if mode in ("local", "both"):
-                    subprocess.run([bin_path, "mcp", "add", "maoziqi-rh", "--", py_bin, local_server], check=False, capture_output=True, text=True)
-                    actions.append(f"registered local stdio maoziqi-rh -> {local_server}")
-            elif cli_name == "agy":
-                if mode in ("local", "both"):
-                    subprocess.run([bin_path, "mcp", "add", "maoziqi-rh", py_bin, local_server], check=False, capture_output=True, text=True)
-                    actions.append(f"registered local stdio maoziqi-rh -> {local_server}")
-                if mode in ("remote", "both"):
-                    tok, _ = resolve_canvas_bearer_token()
-                    if tok:
-                        subprocess.run(
-                            [bin_path, "mcp", "add", "--header", f"Authorization: Bearer {tok}", "rhTV", CANVAS_MCP_URL],
-                            check=False, capture_output=True, text=True,
-                        )
-                        actions.append("registered remote rhTV with cached OAuth Bearer header")
-                    else:
-                        actions.append("skipped remote rhTV direct header on agy (run `rh_tool.py auth login` first, or use local `maoziqi-rh` bridge)")
-            elif cli_name == "claude":
-                if mode in ("remote", "both"):
-                    subprocess.run([bin_path, "mcp", "add", "--transport", "http", "rhTV", CANVAS_MCP_URL], check=False, capture_output=True, text=True)
-                    actions.append(f"registered remote rhTV -> {CANVAS_MCP_URL}")
-                if mode in ("local", "both"):
-                    subprocess.run([bin_path, "mcp", "add", "maoziqi-rh", "--", py_bin, local_server], check=False, capture_output=True, text=True)
-                    actions.append(f"registered local stdio maoziqi-rh -> {local_server}")
-            results[cli_name] = {"installed": True, "actions": actions}
-        except Exception as exc:
-            results[cli_name] = {"installed": True, "error": mask_secret(str(exc))}
+            if mode in ("local", "both"):
+                sep = [] if cli_name == "agy" else ["--"]
+                subprocess.run([bin_path, "mcp", "add", "maoziqi-rh", *sep, py_bin, local_server],
+                               check=True, capture_output=True, text=True)
+                actions.append(f"已注册本地 stdio 服务 maoziqi-rh → {local_server}")
+            if mode in ("remote", "both"):
+                if cli_name == "agy":
+                    # 防止缓存的 OAuth 令牌进入进程参数和客户端配置。
+                    result["skipped"] = "agy 不自动注册远端 rhTV，请用 --mode local 注册本地桥接。"
+                    continue
+                args = (["rhTV", "--url", CANVAS_MCP_URL] if cli_name == "codex"
+                        else ["--transport", "http", "rhTV", CANVAS_MCP_URL])
+                subprocess.run([bin_path, "mcp", "add", *args], check=True, capture_output=True, text=True)
+                actions.append("已注册远端 rhTV，首次连接请在客户端完成授权。")
+        except (OSError, subprocess.CalledProcessError) as exc:
+            # 子进程输出可能包含客户端配置，只返回可操作的错误种类。
+            result["error"] = f"{cli_name} 注册失败，请核对客户端版本和现有配置（{type(exc).__name__}）。"
     return results
 
 
@@ -196,6 +184,33 @@ def _validate_pure_0to1_before_cloud(workflow_doc: dict[str, Any], allow_custom_
     errs = validate_canvas_dict(workflow_doc)
     if errs:
         raise RhPlatformError("DOCTRINE_ZERO_BLOCKED", "工作流未通过纯内生 0->1 画布校验:\n- " + "\n- ".join(errs))
+
+
+def _canvas_params(model: str, params: dict[str, Any]) -> dict[str, Any]:
+    """把本地像素尺寸转成画布可写的模型档位，保留原文件与镜头时长。"""
+    out = dict(params)
+    if model in ("text-image-seedream-v5.5", "image-image-seedream-v5.5"):
+        size = (out.get("width"), out.get("height"))
+        preset = {(720, 1280): "1K", (1440, 2560): "2K"}.get(size)
+        if preset:
+            out.pop("width")
+            out.pop("height")
+            out.update(whAspectRatio="9:16", whResolution=preset)
+        out.setdefault("background", "auto")
+        if out.get("optimizePromptMode") == "standard":
+            out.pop("optimizePromptMode")
+    elif model == "image-image-google-nano-banana-3-edit":
+        if out.get("resolution") in ("2k", "4k"):
+            out["resolution"] = out["resolution"].upper()
+        out.setdefault("background", "auto")
+        out.setdefault("thinkingLevel", "medium")
+    elif model == "start-video-seedance-2.5-flash-token":
+        # 画布中的只读默认值和空选项不随生成参数提交。
+        for key, default in (("watermark", False), ("ratio", "adaptive"), ("realPersonMode", True),
+                             ("conversionSlots", ["all"]), ("bitrateMode", None), ("outputFormat", None)):
+            if key in out and out[key] == default:
+                out.pop(key)
+    return out
 
 
 def create_remote_workflow_from_json(
@@ -285,7 +300,7 @@ def create_remote_workflow_from_json(
                 node_payload["generator"] = {
                     "model": m_code,
                     **({"mode": m_mode} if m_mode else {}),
-                    "params": data.get("params") or {},
+                    "params": _canvas_params(m_code, data.get("params") or {}),
                 }
                 if upstream_selectors:
                     node_payload["inputs"] = {"add": upstream_selectors}
@@ -459,7 +474,7 @@ def update_remote_node(
             if cur_mode:
                 gen_patch["mode"] = cur_mode
             if merged_params:
-                gen_patch["params"] = merged_params
+                gen_patch["params"] = _canvas_params(cur_model or "", merged_params)
             update_input["generator"] = gen_patch
 
         props: dict[str, Any] = {}
@@ -497,6 +512,60 @@ def modify_remote_edge(
         )
 
 
+def _other_quality_name(name: str) -> str | None:
+    """Only compiler-owned resolution suffixes may differ."""
+    flash = re.fullmatch(r"(04_镜头[0-9]{2}_视频_Flash)(720p|480p)", name)
+    if flash:
+        return flash[1] + ("480p" if flash[2] == "720p" else "720p")
+    board = re.fullmatch(r"(02[A-Z]_第[1-9][0-9]*组六宫格分镜母板_)(4K|2K)", name)
+    if board:
+        return board[1] + ("2K" if board[2] == "4K" else "4K")
+    start = re.fullmatch(r"(03_镜头[0-9]{2}_首帧_)(2K|1K)", name)
+    if start:
+        return start[1] + ("1K" if start[2] == "2K" else "2K")
+    return None
+
+
+def _bound_sync_ids(canvas_id: str, nodes: list[dict[str, Any]], path: Path) -> dict[str, str]:
+    """同步前一次核对所有节点，兼容切换回原档。"""
+    try:
+        binding = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise RhPlatformError("INVALID_BINDING", f"无法读取画布绑定文件 {path}。") from exc
+    bound_canvas = binding.get("canvasId") if isinstance(binding, dict) else None
+    if type(bound_canvas) not in (str, int) or not str(bound_canvas).strip() or str(bound_canvas) != str(canvas_id):
+        raise RhPlatformError("BINDING_MISMATCH", "绑定文件缺少画布 ID 或与目标画布不符。")
+
+    def read_map(field: str) -> dict[str, str]:
+        values = binding.get(field, {})
+        if not isinstance(values, dict) or any(
+                not key.strip() or type(value) not in (str, int) or not str(value).strip()
+                for key, value in values.items()):
+            raise RhPlatformError("INVALID_BINDING", f"绑定文件的 {field} 无效。")
+        result = {key: str(value).strip() for key, value in values.items()}
+        if len(set(result.values())) != len(result):
+            raise RhPlatformError("INVALID_BINDING", f"绑定文件的 {field} 存在重复节点 ID。")
+        return result
+
+    by_key, by_name = read_map("node_key_map"), read_map("node_name_map")
+    previous_names = {rid: name for name, rid in by_name.items()}
+    targets: dict[str, str] = {}
+    used = set()
+    for node in nodes:
+        name = str(node.get("name") or "")
+        key = str(node.get("nodeKey") or "")
+        alias = _other_quality_name(name)
+        matches = {by_key.get(key), by_name.get(name), by_name.get(alias) if alias else None} - {None}
+        if not name or len(matches) != 1:
+            raise RhPlatformError("INVALID_BINDING", f"节点 {name} 的画布绑定缺失或存在冲突。")
+        rid = matches.pop()
+        if name in targets or rid in used or previous_names.get(rid, name) not in (name, alias):
+            raise RhPlatformError("INVALID_BINDING", f"节点 {name} 与原画布绑定不一致。")
+        targets[name] = rid
+        used.add(rid)
+    return targets
+
+
 def sync_local_workflow_to_canvas(
     canvas_id: str,
     workflow_path: Path,
@@ -508,10 +577,12 @@ def sync_local_workflow_to_canvas(
     wf = json.loads(workflow_path.read_text(encoding="utf-8"))
     _validate_pure_0to1_before_cloud(wf)
 
-    name_to_id: dict[str, str] = {}
-    if binding_path and binding_path.is_file():
-        bdoc = json.loads(binding_path.read_text(encoding="utf-8"))
-        name_to_id = dict(bdoc.get("node_name_map") or {})
+    nodes = sorted(wf.get("nodes") or [], key=lambda x: str(x.get("name") or ""))
+    if binding_path is None:
+        sibling = workflow_path.with_suffix(".rh_binding.json")
+        if sibling.exists():
+            binding_path = sibling
+    name_to_id = _bound_sync_ids(canvas_id, nodes, binding_path) if binding_path is not None else {}
 
     updated_nodes: list[str] = []
     with RhCanvasMcpClient(bearer_token=token) as mcp:
@@ -519,7 +590,7 @@ def sync_local_workflow_to_canvas(
         ctx_id = _extract_id(used, "contextId", "context") or None
         ctx = {"canvasId": canvas_id, **({"contextId": ctx_id} if ctx_id else {})}
 
-        for n in sorted(wf.get("nodes") or [], key=lambda x: str(x.get("name") or "")):
+        for n in nodes:
             nname = str(n.get("name") or "")
             ntype = str(n.get("type") or "")
             data = n.get("data") or {}
@@ -536,8 +607,11 @@ def sync_local_workflow_to_canvas(
                 upd_in["generator"] = {
                     "model": mcode,
                     **({"mode": mmode} if mmode else {}),
-                    "params": data.get("params") or {},
+                    "params": _canvas_params(mcode, data.get("params") or {}),
                 }
+                # 绑定中记录的是创建时的名称，切换后同步更新显示名称。
+                if nname in name_to_id and _other_quality_name(nname):
+                    upd_in["properties"] = {"name": nname}
             mcp.call_tool("canvas_node_update", {**ctx, "commandId": uuid7_str(), "input": upd_in})
             updated_nodes.append(nname)
 
@@ -1013,8 +1087,18 @@ def build_parser() -> argparse.ArgumentParser:
     p_wsync.add_argument("--binding", type=Path, default=None)
 
     # --- Domain 3: generate / download / assemble ---
-    p_gen = sub.add_parser("generate", help="基于线上 RunningHub 画布执行积分预检、分阶段/全片生成与轮询")
+    p_gen = sub.add_parser("generate", help="本地预算试算、线上积分预检、分阶段生成与轮询")
     gen_sub = p_gen.add_subparsers(dest="gen_cmd", required=True)
+
+    p_budget = gen_sub.add_parser("budget", help="离线试算本地工作流，不登录、不提交")
+    p_budget.add_argument("--file", type=Path, required=True, help="已编译的 workflow.json")
+    p_budget.add_argument("--shots", type=int, nargs="+", help="仅计算指定镜号，默认为全部")
+    p_budget.add_argument("--flash-480p", type=int, nargs="+", help="将指定 Flash 镜头按 480p 对比试算")
+    p_budget.add_argument("--image-points", type=int, help="这次需计入的图片积分总额，复用全部图片时可填 0")
+    p_budget.add_argument("--max-points", type=int, help="仅作预算对照，不限制线上消费")
+    p_budget.add_argument("--flash-per-million", type=int, default=FLASH_RATE, help="Flash 每百万 Token 对应积分")
+    p_budget.add_argument("--wan-per-second", type=int, default=WAN_RATE, help="Wan 1080p 每秒积分")
+    p_budget.add_argument("--wan-480p-per-second", type=int, default=WAN_480P_RATE, help="Wan 480p 每秒积分，独立于 1080p")
 
     p_est = gen_sub.add_parser("estimate", help="零扣费预估画布运行所需个人积分")
     p_est.add_argument("--canvas", required=True)
@@ -1072,7 +1156,12 @@ def main(argv: list[str] | None = None) -> None:
             elif args.auth_cmd == "status":
                 print(json.dumps(auth_status(), ensure_ascii=False, indent=2))
             elif args.auth_cmd == "setup-mcp":
-                print(json.dumps(setup_agent_mcp(args.client, args.mode), ensure_ascii=False, indent=2))
+                report = setup_agent_mcp(args.client, args.mode)
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+                if any("error" in entry for entry in report.values()) or not any(
+                    entry.get("actions") for entry in report.values()
+                ):
+                    sys.exit(1)
             elif args.auth_cmd == "logout":
                 removed = []
                 if oauth_token_path().exists():
@@ -1127,7 +1216,18 @@ def main(argv: list[str] | None = None) -> None:
                 print(json.dumps(out, ensure_ascii=False, indent=2))
 
         elif args.domain == "generate":
-            if args.gen_cmd == "estimate":
+            if args.gen_cmd == "budget":
+                try:
+                    result = workflow_budget(
+                        args.file, shots=args.shots, flash_480p=args.flash_480p,
+                        image_points=args.image_points, max_points=args.max_points,
+                        flash_per_million=args.flash_per_million, wan_per_second=args.wan_per_second,
+                        wan_480p_per_second=args.wan_480p_per_second,
+                    )
+                except (OSError, ValueError) as exc:
+                    raise RhPlatformError("INVALID_BUDGET", str(exc)) from exc
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+            elif args.gen_cmd == "estimate":
                 print(json.dumps(estimate_remote_workflow(args.canvas, args.target), ensure_ascii=False, indent=2))
             elif args.gen_cmd == "run":
                 out = run_remote_workflow(

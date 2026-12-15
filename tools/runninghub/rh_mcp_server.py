@@ -16,6 +16,7 @@ SKILL_ROOT = Path(__file__).resolve().parents[2]
 if str(SKILL_ROOT) not in sys.path:
     sys.path.insert(0, str(SKILL_ROOT))
 
+from tools.runninghub.rh_budget import FLASH_RATE, WAN_480P_RATE, WAN_RATE, workflow_budget
 from tools.runninghub.rh_client import RhPlatformError, mask_secret  # noqa: E402
 from tools.runninghub.rh_tool import (  # noqa: E402
     assemble_final_mp4,
@@ -125,6 +126,29 @@ TOOLS: list[dict[str, Any]] = [
         },
     },
     {
+        "name": "rh_workflow_budget",
+        "description": "离线试算本地 workflow.json 的积分。仅读取文件，不登录、不改画布、不执行生成。预算仅作对照。",
+        "annotations": {"readOnlyHint": True, "openWorldHint": False},
+        "inputSchema": {
+            "type": "object",
+            "required": ["workflow_file"],
+            "properties": {
+                "workflow_file": {"type": "string", "description": "已编译的 workflow.json 绝对路径"},
+                "shots": {"type": "array", "minItems": 1, "uniqueItems": True, "items": {"type": "integer", "minimum": 1}},
+                "flash_480p": {"type": "array", "minItems": 1, "uniqueItems": True, "items": {"type": "integer", "minimum": 1},
+                               "description": "模拟改用 480p 的 Flash 镜号"},
+                "image_points": {"type": "integer", "minimum": 0, "description": "计入本次预算的图片总积分，未知时省略"},
+                "max_points": {"type": "integer", "minimum": 0},
+                "flash_per_million": {"type": "integer", "minimum": 1, "default": FLASH_RATE},
+                "wan_per_second": {"type": "integer", "minimum": 1, "default": WAN_RATE,
+                                   "description": "仅用于 Wan 3.0 1080P 的每秒积分"},
+                "wan_480p_per_second": {"type": "integer", "minimum": 1, "default": WAN_480P_RATE,
+                                        "description": "Wan 3.0 480P 每秒参考积分，按本次报价覆盖"},
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
         "name": "rh_workflow_estimate",
         "description": "Estimate personal points cost for running `all`, `stage1-3`, `stage4`, or a specific node on a RunningHub Canvas (0 cost).",
         "inputSchema": {
@@ -225,6 +249,10 @@ def _dispatch(name: str, args: dict[str, Any]) -> dict[str, Any]:
             Path(str(args["workflow_file"])).resolve(),
             binding_path=Path(str(args["binding_file"])).resolve() if args.get("binding_file") else None,
         )
+    if name == "rh_workflow_budget":
+        options = dict(args)
+        path = Path(options.pop("workflow_file")).resolve()
+        return workflow_budget(path, **options)
     if name == "rh_workflow_estimate":
         return estimate_remote_workflow(str(args["canvas_id"]), str(args.get("target", "all")))
     if name == "rh_workflow_run":

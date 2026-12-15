@@ -21,7 +21,7 @@
 
 ### 第二步：检查并引导我完成 RunningHub 账号鉴权
 1. 运行 `~/.agents/skills/maoziqi-aivideo-workflow/.venv/bin/python3 ~/.agents/skills/maoziqi-aivideo-workflow/tools/runninghub/rh_tool.py auth status`（零扣费检查）。
-2. 若当前电脑尚未登录 RunningHub（`not_logged_in`），请协助我运行 `rh_tool.py auth login` 通过我自己的账号完成浏览器 OAuth 2.1 PKCE 授权（若为无浏览器远程服务器则用 `rh_tool.py auth login --manual` 把授权链接发给我完成回调），并可选执行 `rh_tool.py auth setup-mcp --client all` 注册本地 `maoziqi-rh` MCP 工具。登录完成后告诉我当前账户可用个人积分（`remainPoint`）。
+2. 若当前电脑尚未登录 RunningHub（`not_logged_in`），请协助我运行 `rh_tool.py auth login` 通过我自己的账号完成浏览器 OAuth 2.1 PKCE 授权（若为无浏览器远程服务器则用 `rh_tool.py auth login --manual` 把授权链接发给我完成回调），并可选执行 `rh_tool.py auth setup-mcp --client codex --mode local` 注册本地 `maoziqi-rh` MCP 工具。登录完成后告诉我当前账户可用个人积分（`remainPoint`）。
 
 ### 第三步：停下来向我提问，一步步引导我确定本次创作内容
 在环境与鉴权就绪后，请先暂停执行生成命令，清晰引导我确认以下 3 项创作选择：
@@ -30,7 +30,8 @@
 3. **本次执行目标**：是先在本地生成并审看分镜方案，还是确认分镜后一路推送到 RunningHub 生成并下载合成最终视频？
 
 ### 第四步：按我的回答分关卡推进（每道关口由我确认）
-1. **生成并复核本地分镜 `workflow.json`**：收到我的主题与角色选择后，调用 `scripts/maoziqi_workflow_cli.py generate`（若无嵌套 `codex`/`agy`/`claude` CLI，则调用 `sample-blueprint` 获取锁定帧表，由你按《导演手册》与《拓扑规范》撰写四层分镜后运行 `compile`），并用 `review-cut` 复核通过。向我展示逐镜剧情梗概与总时长，询问我是否需要调整某几个镜头。
+1. 30–60 秒新创先读 `skills/maoziqi-director-writer/SKILL.md`，将粗略想法扩成两种不同走向，保留我指定的角色、情绪和结局。推荐一版，按动作写导演稿，运行 `scripts/maoziqi_workflow_cli.py compile --director-plan director.json --out workflow.json`。若选择嵌套写作则改用 `generate --seconds N` 并传入本次剧情和角色。用 `review-cut` 分别复看画面、声音及全片，给我逐镜梗概、总时长和可调整的镜头。逆向按授权原片处理。
+   未指定时长时按 30 秒新创。默认省积分档，2K 定妆卡与母板、1K 首帧、480p 有声视频。只对我确认的关键镜头用 `--hq-shots`。先调用 rh_workflow_budget 或 rh_tool.py generate budget --file <workflow.json> 估算积分。分开报告视频、图片和未知费用，超预算时先给精简方案。
 2. **创建/修改线上 RunningHub 画布并零扣费询价**：我确认分镜无误后，调用 `tools/runninghub/rh_tool.py workflow create --file <workflow.json> --estimate` 在我的 RunningHub 个人空间创建四阶段画布，向我汇报线上 `canvasId` 与预估消耗积分（如需在线微调节点或同步本地改动，使用 `workflow update-node` 或 `workflow sync`）。
 3. **分阶段可控生成、下载与 `1.0x` 成片总装**：经我确认积分消耗后，可按我的偏好「先跑 `rh_tool.py generate run --target stage1-3 --wait` 下载定妆卡与首帧图给我过目 → 确认后再跑 `stage4` 生成有声视频」或「一键跑 `--target all --wait --download-dir <dir>`」，全程锁定 `billingScope=personal` 仅扣个人积分；最后调用 `rh_tool.py assemble` 按 30fps 锁定帧表执行 `1.0x` 原速硬切与 `-18 LUFS` 响度标准化，交付最终 `1080x1920` 竖屏成片 MP4。
 ```
