@@ -18,11 +18,13 @@ flowchart LR
         F["1. RH 鉴权<br/>OAuth 2.1 PKCE / Token / MCP 注册"]
         G["2. 画布创建与修改<br/>create / inspect / update-node / connect / sync"]
         H["3. 内容生成、下载与总装<br/>estimate / run (personal) / download / assemble"]
-        M["可选本地 Stdio MCP<br/>rh_mcp_server.py (11 tools)"]
+        M["可选本地 Stdio MCP<br/>rh_mcp_server.py (12 tools)"]
         F --> G --> H
         M -.封装.-> F & G & H
     end
 
+    WF --> BUDGET["离线积分试算 rh_workflow_budget"]
+    M --> BUDGET
     WF --> G
     H --> MP4[("最终成片<br/>1080x1920 · 30fps · 1.0x · -18 LUFS MP4")]
 ```

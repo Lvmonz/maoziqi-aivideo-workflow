@@ -9,6 +9,19 @@
 
 ---
 
+## 开发与维护入口
+
+- Codex 本地 MCP 独立提示词 · [首次安装](docs/mcp-operations.md#首次安装) · [后续更新](docs/mcp-operations.md#后续更新) · [卸载](docs/mcp-operations.md#卸载)
+- [离线积分试算](references/runninghub-platform-tools.md#离线积分试算) · [外部服务和资源](docs/vendors/runninghub.md) · [环境变量](ops/env/example.env) · [凭据管理](SECRETS_INVENTORY.md) · [交付与回滚](ops/deploy/README.md)
+
+在 macOS 或 Linux 上准备 Python 3.10+、Make、FFmpeg 和 ffprobe。先运行 `make bootstrap` 和 `make check`。`make dev` 启动本地 stdio MCP，等待客户端逐行发送 JSON-RPC 消息。离线开发无需登录，CI 在 Python 3.12 上使用 `requirements-ci-py312.txt` 约束依赖版本。
+
+已有分镜可直接运行以下命令。将文件路径和预算换成自己的值。返回每镜用量、视频小计及预算状态，图片费用未知时整片合计为 `null`。试算不会创建画布、替换模型或提交任务。
+
+```bash
+.venv/bin/python3 tools/runninghub/rh_tool.py generate budget --file workflow.json --max-points 4000
+```
+
 ## 🚀 其他电脑 Agent 一键安装与交互式创作引导提示词（直接复制给任意 Agent）
 
 将下方提示词完整复制发给任意电脑上的 AI Agent——Agent 会自动装好最新版 Skill 与依赖、引导登录你自己的 RunningHub 账号，**然后停下来一步步询问你想拍的角色、主题与出片方式，在每个关键节点让你把关确认**（绝不会擅自跑固定示例消耗积分）：
@@ -34,6 +47,7 @@
 
 ### 第四步：按我的回答分关卡推进（每道关口由我确认）
 1. **本地分镜生成与确认**：按我选定的角色与主题生成并编译 `workflow.json`（有 `codex`/`agy`/`claude` CLI 则调 `generate`，否则调 `sample-blueprint` 获取锁定帧表并由你按《导演手册》撰写四层分镜后 `compile`），用 `review-cut` 自检后向我展示分镜剧情梗概与总时长，支持我按需修改任意镜头。
+   本地复核时先调用 rh_workflow_budget 或 rh_tool.py generate budget --file <workflow.json> 估算积分。分开报告视频、图片和未知费用，超预算时先给精简方案。
 2. **线上画布创建与零扣费询价**：我确认分镜后，调用 `tools/runninghub/rh_tool.py workflow create --file <workflow.json> --estimate` 创建四阶段线上画布，向我汇报 `canvasId` 与预估积分（如需微调用 `workflow update-node` 或 `workflow sync`）。
 3. **分阶段可控出片、下载与成片总装**：经我确认积分消耗后，按我的偏好「先跑 `stage1-3` 下载定妆卡与首帧图给我过目 → 满意后再跑 `stage4` 生成有声视频」或「一键跑 `--target all --wait --download-dir <dir>`」（锁定 `billingScope=personal` 仅扣个人积分），最后调用 `rh_tool.py assemble` 按 30fps 锁定帧表执行 `1.0x` 原速硬切与 `-18 LUFS` 响度标准化，交付最终 `1080x1920` 竖屏成片 MP4。
 ```
@@ -54,7 +68,7 @@
 - **外部 RunningHub 平台工具层（解耦执行适配）**：
   - [references/runninghub-platform-tools.md](./references/runninghub-platform-tools.md) — RunningHub 鉴权、画布增改、生成下载与成片总装手册
   - [tools/runninghub/rh_tool.py](./tools/runninghub/rh_tool.py) — CLI 主工具
-  - [tools/runninghub/rh_mcp_server.py](./tools/runninghub/rh_mcp_server.py) — 本地 `stdio` MCP Server（暴露 11 个 `rh_*` 工具）
+  - [tools/runninghub/rh_mcp_server.py](./tools/runninghub/rh_mcp_server.py) — 本地 `stdio` MCP Server（暴露 12 个 `rh_*` 工具）
   - [tools/runninghub/rh_client.py](./tools/runninghub/rh_client.py) — OAuth 2.1 PKCE、UUIDv7 与 Streamable HTTP MCP 协议客户端
 - **工程与架构文档**：
   - [AGENTS.md](./AGENTS.md) — 组件解耦边界与计费/密钥安全红线
@@ -68,7 +82,7 @@
 
 ```bash
 make bootstrap   # 创建 .venv 并安装 numpy / opencv-python-headless / httpx
-make check       # 运行全部 17 项离线契约与 RunningHub 解耦工具单元测试（零网络扣费）
+make check       # 运行全部离线契约与 RunningHub 解耦工具单元测试（零网络扣费）
 ```
 
 ### 外部权限与计费说明

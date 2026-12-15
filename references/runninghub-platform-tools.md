@@ -25,10 +25,29 @@ python3 "$RH" auth set-token --token "$RUNNINGHUB_CANVAS_TOKEN"
 python3 "$RH" auth set-key --api-key "$RUNNINGHUB_API_KEY"
 
 # 5. 可选：为本机已安装的 Codex / Antigravity (agy) / Claude Code 一键注册 RunningHub MCP 服务（保留原有其他 MCP）
-python3 "$RH" auth setup-mcp --client all --mode both
+python3 "$RH" auth setup-mcp --client codex --mode local
 ```
 
 ---
+
+推荐按目标客户端注册本地桥。Codex 和 Claude 可选远端方式，agy 不支持本工具自动注册远端连接，以避免把登录令牌写入命令参数。可按 [MCP 运维说明](../docs/mcp-operations.md) 单独管理 Codex 本地连接。
+
+## 离线积分试算
+
+`generate budget` 和 `rh_workflow_budget` 读取编译后的 `workflow.json`，不读取凭据，也不写入本地或远端画布。先用 `review-cut` 检查原稿。以下镜号仅说明参数用法，需与实际工作流相符。
+
+```bash
+# 全片只估视频。图片费用未知时，total_points 为 null
+python3 "$RH" generate budget --file workflow.json --max-points 4000
+# 假定第 3、4 镜是 Flash，试算这两镜降至 480p，图片已全部复用
+python3 "$RH" generate budget --file workflow.json --shots 1 2 3 4 --flash-480p 3 4 --image-points 0 --max-points 4000
+```
+
+- 每个选中的视频节点按一次计。默认使用示例费率，Wan 3.0 竖屏 1080p 每秒 84 分，Flash 竖屏每百万 Token 5,750 分。分别用 `--wan-per-second` 和 `--flash-per-million` 覆盖为个人空间的当前费率。
+- Flash 按每秒 24 帧、每段另加 1 帧的样本规律试算。用量按宽 × 高 × 帧数 ÷ 1024 估算，乘费率后每镜向上取整。720p 按 720 × 1280，480p 暂按 480 × 854。实际尺寸、计费方式和舍入可能变化。
+- `--shots` 只试算指定镜号。`--flash-480p` 仅模拟指定 Flash 镜头降档，`resolution_savings` 只比较相同镜号的分辨率差额。试算不改变锁定帧表或模型。确认改动后仍需另行编译、复核和询价。
+- `--image-points` 传本次需承担的图片总积分，省略表示未知。`--max-points` 只作对照。状态 `over_budget` 表示已知金额超预算，`image_cost_unknown` 表示视频小计未超但图片成本待定，`within_estimate` 表示试算合计在预算内，`not_set` 表示没有预算目标。
+- 线上预估遇到 `ACTUAL_USAGE_UNKNOWN` 时，注明按实际用量计价。不要把本地试算当成平台保证的价格。实际运行前另行确认，尤其检查已完成节点是否会被重复运行。
 
 ## 二、基于 RH 创建和修改 Workflow（`workflow`）
 
@@ -94,7 +113,8 @@ python3 "$RH" assemble \
 
 ## 四、本地 Stdio MCP 服务接入（可选）
 
-若宿主 Agent 偏好直接通过 MCP 工具调用（而非执行 CLI 子命令），可将 `tools/runninghub/rh_mcp_server.py` 注册为本地 `stdio` MCP 服务（`python3 "$RH" auth setup-mcp` 会自动完成注册），暴露以下 11 个标准工具：
+若宿主 Agent 偏好直接通过 MCP 工具调用（而非执行 CLI 子命令），可将 `tools/runninghub/rh_mcp_server.py` 注册为本地 `stdio` MCP 服务（`python3 "$RH" auth setup-mcp` 会自动完成注册），暴露以下 12 个标准工具：
+- 离线积分试算使用 `rh_workflow_budget`。
 - 鉴权与查询：`rh_auth_status`、`rh_canvas_list`、`rh_workflow_inspect`、`rh_workflow_estimate`
 - 画布创建与修改：`rh_workflow_create`、`rh_workflow_update_node`、`rh_workflow_modify_edge`、`rh_workflow_sync`
 - 生成、下载与总装：`rh_workflow_run`、`rh_workflow_download`、`rh_video_assemble`

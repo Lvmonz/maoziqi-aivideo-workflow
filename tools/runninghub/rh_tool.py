@@ -25,6 +25,7 @@ SKILL_ROOT = Path(__file__).resolve().parents[2]
 if str(SKILL_ROOT) not in sys.path:
     sys.path.insert(0, str(SKILL_ROOT))
 
+from tools.runninghub.rh_budget import FLASH_RATE, WAN_RATE, workflow_budget
 from tools.runninghub.rh_client import (  # noqa: E402
     CANVAS_MCP_URL,
     RhCanvasMcpClient,
@@ -149,38 +150,25 @@ def setup_agent_mcp(client_target: str = "all", mode: str = "both") -> dict[str,
             results[cli_name] = {"installed": False, "skipped": f"{cli_name} 未安装"}
             continue
         actions: list[str] = []
+        result = results[cli_name] = {"installed": True, "actions": actions}
         try:
-            if cli_name == "codex":
-                if mode in ("remote", "both"):
-                    subprocess.run([bin_path, "mcp", "add", "rhTV", "--url", CANVAS_MCP_URL], check=False, capture_output=True, text=True)
-                    actions.append(f"registered remote rhTV -> {CANVAS_MCP_URL} (run `codex mcp login rhTV` if first time)")
-                if mode in ("local", "both"):
-                    subprocess.run([bin_path, "mcp", "add", "maoziqi-rh", "--", py_bin, local_server], check=False, capture_output=True, text=True)
-                    actions.append(f"registered local stdio maoziqi-rh -> {local_server}")
-            elif cli_name == "agy":
-                if mode in ("local", "both"):
-                    subprocess.run([bin_path, "mcp", "add", "maoziqi-rh", py_bin, local_server], check=False, capture_output=True, text=True)
-                    actions.append(f"registered local stdio maoziqi-rh -> {local_server}")
-                if mode in ("remote", "both"):
-                    tok, _ = resolve_canvas_bearer_token()
-                    if tok:
-                        subprocess.run(
-                            [bin_path, "mcp", "add", "--header", f"Authorization: Bearer {tok}", "rhTV", CANVAS_MCP_URL],
-                            check=False, capture_output=True, text=True,
-                        )
-                        actions.append("registered remote rhTV with cached OAuth Bearer header")
-                    else:
-                        actions.append("skipped remote rhTV direct header on agy (run `rh_tool.py auth login` first, or use local `maoziqi-rh` bridge)")
-            elif cli_name == "claude":
-                if mode in ("remote", "both"):
-                    subprocess.run([bin_path, "mcp", "add", "--transport", "http", "rhTV", CANVAS_MCP_URL], check=False, capture_output=True, text=True)
-                    actions.append(f"registered remote rhTV -> {CANVAS_MCP_URL}")
-                if mode in ("local", "both"):
-                    subprocess.run([bin_path, "mcp", "add", "maoziqi-rh", "--", py_bin, local_server], check=False, capture_output=True, text=True)
-                    actions.append(f"registered local stdio maoziqi-rh -> {local_server}")
-            results[cli_name] = {"installed": True, "actions": actions}
-        except Exception as exc:
-            results[cli_name] = {"installed": True, "error": mask_secret(str(exc))}
+            if mode in ("local", "both"):
+                sep = [] if cli_name == "agy" else ["--"]
+                subprocess.run([bin_path, "mcp", "add", "maoziqi-rh", *sep, py_bin, local_server],
+                               check=True, capture_output=True, text=True)
+                actions.append(f"已注册本地 stdio 服务 maoziqi-rh → {local_server}")
+            if mode in ("remote", "both"):
+                if cli_name == "agy":
+                    # 防止缓存的 OAuth 令牌进入进程参数和客户端配置。
+                    result["skipped"] = "agy 不自动注册远端 rhTV，请用 --mode local 注册本地桥接。"
+                    continue
+                args = (["rhTV", "--url", CANVAS_MCP_URL] if cli_name == "codex"
+                        else ["--transport", "http", "rhTV", CANVAS_MCP_URL])
+                subprocess.run([bin_path, "mcp", "add", *args], check=True, capture_output=True, text=True)
+                actions.append("已注册远端 rhTV，首次连接请在客户端完成授权。")
+        except (OSError, subprocess.CalledProcessError) as exc:
+            # 子进程输出可能包含客户端配置，只返回可操作的错误种类。
+            result["error"] = f"{cli_name} 注册失败，请核对客户端版本和现有配置（{type(exc).__name__}）。"
     return results
 
 
@@ -1013,8 +1001,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_wsync.add_argument("--binding", type=Path, default=None)
 
     # --- Domain 3: generate / download / assemble ---
-    p_gen = sub.add_parser("generate", help="基于线上 RunningHub 画布执行积分预检、分阶段/全片生成与轮询")
+    p_gen = sub.add_parser("generate", help="本地预算试算、线上积分预检、分阶段生成与轮询")
     gen_sub = p_gen.add_subparsers(dest="gen_cmd", required=True)
+
+    p_budget = gen_sub.add_parser("budget", help="离线试算本地工作流，不登录、不提交")
+    p_budget.add_argument("--file", type=Path, required=True, help="已编译的 workflow.json")
+    p_budget.add_argument("--shots", type=int, nargs="+", help="仅计算指定镜号，默认为全部")
+    p_budget.add_argument("--flash-480p", type=int, nargs="+", help="将指定 Flash 镜头按 480p 对比试算")
+    p_budget.add_argument("--image-points", type=int, help="这次需计入的图片积分总额，复用全部图片时可填 0")
+    p_budget.add_argument("--max-points", type=int, help="仅作预算对照，不限制线上消费")
+    p_budget.add_argument("--flash-per-million", type=int, default=FLASH_RATE, help="Flash 每百万 Token 对应积分")
+    p_budget.add_argument("--wan-per-second", type=int, default=WAN_RATE, help="Wan 1080p 每秒积分")
 
     p_est = gen_sub.add_parser("estimate", help="零扣费预估画布运行所需个人积分")
     p_est.add_argument("--canvas", required=True)
@@ -1072,7 +1069,12 @@ def main(argv: list[str] | None = None) -> None:
             elif args.auth_cmd == "status":
                 print(json.dumps(auth_status(), ensure_ascii=False, indent=2))
             elif args.auth_cmd == "setup-mcp":
-                print(json.dumps(setup_agent_mcp(args.client, args.mode), ensure_ascii=False, indent=2))
+                report = setup_agent_mcp(args.client, args.mode)
+                print(json.dumps(report, ensure_ascii=False, indent=2))
+                if any("error" in entry for entry in report.values()) or not any(
+                    entry.get("actions") for entry in report.values()
+                ):
+                    sys.exit(1)
             elif args.auth_cmd == "logout":
                 removed = []
                 if oauth_token_path().exists():
@@ -1127,7 +1129,17 @@ def main(argv: list[str] | None = None) -> None:
                 print(json.dumps(out, ensure_ascii=False, indent=2))
 
         elif args.domain == "generate":
-            if args.gen_cmd == "estimate":
+            if args.gen_cmd == "budget":
+                try:
+                    result = workflow_budget(
+                        args.file, shots=args.shots, flash_480p=args.flash_480p,
+                        image_points=args.image_points, max_points=args.max_points,
+                        flash_per_million=args.flash_per_million, wan_per_second=args.wan_per_second,
+                    )
+                except (OSError, ValueError) as exc:
+                    raise RhPlatformError("INVALID_BUDGET", str(exc)) from exc
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+            elif args.gen_cmd == "estimate":
                 print(json.dumps(estimate_remote_workflow(args.canvas, args.target), ensure_ascii=False, indent=2))
             elif args.gen_cmd == "run":
                 out = run_remote_workflow(

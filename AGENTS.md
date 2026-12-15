@@ -15,9 +15,14 @@
    - `references/runninghub-platform-tools.md`：RunningHub 平台操作说明。
    - `tools/runninghub/rh_client.py`：OAuth 2.1 PKCE 动态注册与续期、Streamable HTTP MCP JSON-RPC/SSE 客户端、UUIDv7 生成器、敏感凭据脱敏。
    - `tools/runninghub/rh_tool.py`：CLI 统一入口（`auth` 鉴权、`workflow` 创建/查看/修改/同步画布、`generate` 预估/运行/轮询、`download` 素材下载、`assemble` `1.0x` 原速硬切与 `-18 LUFS` 成片总装）。
-   - `tools/runninghub/rh_mcp_server.py`：可选本地 `stdio` MCP Server（暴露 11 个 `rh_*` 标准 MCP 工具）。
+   - `tools/runninghub/rh_budget.py`：离线预算、单镜对比及未知费用提示。
+   - `tools/runninghub/rh_mcp_server.py`：可选本地 `stdio` MCP Server（暴露 12 个 `rh_*` 标准 MCP 工具）。
 
-## 二、安全与计费红线
+## 二、本地维护
+
+用 `make bootstrap` 建立虚拟环境，`make check` 跑离线测试，`make dev` 启动 stdio 服务。测试用临时配置及模拟数据。新模型或新费率先补离线样例，未知价格不能当零处理。维护边界见 [资产清单](docs/inventory.md) 和 [凭据说明](SECRETS_INVENTORY.md)。
+
+## 三、安全与计费红线
 
 - **严禁提交任何密钥或 OAuth 凭据**：所有 RunningHub OAuth Token 与 API Key 仅保存在用户本机 `~/.config/rh/`（权限 `0600`）或运行时环境变量中，严禁写入仓库文件、测试 fixture、日志或提交信息。
 - **锁定个人积分计费与事前授权**：一切线上运行操作固定使用 `billingScope: {"type": "personal"}`（扣减个人积分 `remainPoint`，零现金消耗）。`workflow create` 与 `generate estimate` 为零扣费操作；调用 `generate run` 实际触发生成前必须先执行积分预检并取得用户明确同意。
