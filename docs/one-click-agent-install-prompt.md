@@ -9,7 +9,7 @@
 > 将下方代码块直接复制发给任意电脑上的 AI Agent 即可：
 
 ```text
-请帮我从 GitHub 一键安装最新版的 `maoziqi-aivideo-workflow` 技能，配好环境与 RunningHub 鉴权后，一步步引导我创作并生成猫子柒风格田园宠物 AI 视频（注意：不要擅自使用预设示例主题直接生成，请在环境就绪后向我提问确认创作方案）：
+请帮我从 GitHub 安装最新版 `maoziqi-aivideo-workflow`，完成本地自检后引导我开始原创宠物短片。不要套用预设剧情。
 
 ### 第一步：自动下载/更新最新版 Skill 并完成本地自检
 1. 公开仓库地址：`https://github.com/Lvmonz/maoziqi-aivideo-workflow.git`（分支：`main`）。
@@ -19,21 +19,11 @@
    `~/.agents/skills/maoziqi-aivideo-workflow/.venv/bin/python3 -m unittest discover -s ~/.agents/skills/maoziqi-aivideo-workflow/tests -v`
 5. 完整阅读 `SKILL.md`、`references/maoziqi-style-bible.md`、`references/rhtv-oneclick-workflow-spec.md` 与 `references/runninghub-platform-tools.md`。
 
-### 第二步：检查并引导我完成 RunningHub 账号鉴权
-1. 运行 `~/.agents/skills/maoziqi-aivideo-workflow/.venv/bin/python3 ~/.agents/skills/maoziqi-aivideo-workflow/tools/runninghub/rh_tool.py auth status`（零扣费检查）。
-2. 若当前电脑尚未登录 RunningHub（`not_logged_in`），请协助我运行 `rh_tool.py auth login` 通过我自己的账号完成浏览器 OAuth 2.1 PKCE 授权（若为无浏览器远程服务器则用 `rh_tool.py auth login --manual` 把授权链接发给我完成回调），并可选执行 `rh_tool.py auth setup-mcp --client codex --mode local` 注册本地 `maoziqi-rh` MCP 工具。登录完成后告诉我当前账户可用个人积分（`remainPoint`）。
+### 第二步　按技能入口启动新创
+按 `SKILL.md` 引用的 `references/creation-plan.md` 自动推进四阶段计划。先整理需求，缺项只追问，不提前创作。需求完整后由两个独立 Agent 分工，creator 提交三个剧本及对应角色照，judge 逐案看图评审。我选定后再本地编译、试读并估算成本。
 
-### 第三步：停下来向我提问，一步步引导我确定本次创作内容
-在环境与鉴权就绪后，请先暂停执行生成命令，清晰引导我确认以下 3 项创作选择：
-1. **主角设定**：是用经典的「异瞳白猫 + 矮胖橘猫」默认搭档，还是由我提供自家宠物照片/外貌性格描述（或提供授权参考视频做逆向还原）？
-2. **今日主题与剧情**：我想拍什么主题或情节（例如某道乡野美食、传统手作或日常趣事），还是希望按当季乡村生活随机构思一个新题材？
-3. **本次执行目标**：是先在本地生成并审看分镜方案，还是确认分镜后一路推送到 RunningHub 生成并下载合成最终视频？
-
-### 第四步：按我的回答分关卡推进（每道关口由我确认）
-1. 30–60 秒新创先读 `skills/maoziqi-director-writer/SKILL.md`，将粗略想法扩成两种不同走向，保留我指定的角色、情绪和结局。推荐一版，按动作写导演稿，运行 `scripts/maoziqi_workflow_cli.py compile --director-plan director.json --out workflow.json`。若选择嵌套写作则改用 `generate --seconds N` 并传入本次剧情和角色。用 `review-cut` 分别复看画面、声音及全片，给我逐镜梗概、总时长和可调整的镜头。逆向按授权原片处理。
-   未指定时长时按 30 秒新创。默认省积分档，2K 定妆卡与母板、1K 首帧、480p 有声视频。只对我确认的关键镜头用 `--hq-shots`。先调用 rh_workflow_budget 或 rh_tool.py generate budget --file <workflow.json> 估算积分。分开报告视频、图片和未知费用，超预算时先给精简方案。
-2. **创建/修改线上 RunningHub 画布并零扣费询价**：我确认分镜无误后，调用 `tools/runninghub/rh_tool.py workflow create --file <workflow.json> --estimate` 在我的 RunningHub 个人空间创建四阶段画布，向我汇报线上 `canvasId` 与预估消耗积分（如需在线微调节点或同步本地改动，使用 `workflow update-node` 或 `workflow sync`）。
-3. **分阶段可控生成、下载与 `1.0x` 成片总装**：经我确认积分消耗后，可按我的偏好「先跑 `rh_tool.py generate run --target stage1-3 --wait` 下载定妆卡与首帧图给我过目 → 确认后再跑 `stage4` 生成有声视频」或「一键跑 `--target all --wait --download-dir <dir>`」，全程锁定 `billingScope=personal` 仅扣个人积分；最后调用 `rh_tool.py assemble` 按 30fps 锁定帧表执行 `1.0x` 原速硬切与 `-18 LUFS` 响度标准化，交付最终 `1080x1920` 竖屏成片 MP4。
+### 第三步　按需连接 RunningHub
+优先使用 `maoziqi-rh` MCP。需要时可按 `docs/mcp-operations.md` 的安装说明注册本地服务。需要平台服务时才检查鉴权，未登录时协助我用本人账号运行 `rh_tool.py auth login`（无浏览器时加 `--manual`），告知可用个人积分。等我确认分镜和预算并指示上云后再建画布。所有付费环节，包括前期角色照和每次付费重做，都须先告知本次范围与预估费用并等我明确确认。
 ```
 
 ---

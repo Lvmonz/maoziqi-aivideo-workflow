@@ -6,6 +6,8 @@
 
 ## 一、RH 鉴权与 MCP 注册（`auth`）
 
+优先调用已加载的 `maoziqi-rh` MCP。下文命令供本地 CLI 连接画布 MCP 时按需选用。需求收集、本地编译和离线试算无需鉴权。按[创作计划](creation-plan.md)推进新创时，用户确认分镜、预算并指示上云后才创建或同步画布。
+
 RunningHub 画布服务（`https://www.runninghub.cn/canvas-api/v1/mcp`）采用标准 **RFC 7591 动态客户端注册 + OAuth 2.1 PKCE (`S256`)** 鉴权；凭据默认以 `0600` 权限保存在当前用户本机 `~/.config/rh/canvas_oauth.json`（及 `~/.config/rh/config.toml`），绝不写入项目代码库。
 
 ```bash
@@ -89,23 +91,31 @@ python3 "$RH" workflow sync --canvas "$CANVAS_ID" --file ./out/maoziqi_workflow.
 
 ## 三、基于 RH Workflow 生成内容、下载内容与成片总装（`generate` / `download` / `assemble`）
 
-所有运行请求均强制绑定 `billingScope: {"type": "personal"}`（仅扣减个人积分 `remainPoint`，零现金 `remainMoney` 消耗）与 RFC 9562 `UUIDv7` 幂等请求号：
+每次付费前，先核对已有产物和任务状态。用 `rh_workflow_estimate` 询价，列出本次目标、已花积分、预估增量和未报价项。等用户确认这一笔后才用 `rh_workflow_run` 运行同一目标。付费角色照、重做、加镜和升档均须重新询价和确认。若有可复用产物，仅对缺失节点逐项操作。
+
+MCP 和 CLI 的付费运行省略 `target` 时默认执行 `all`。必须显式指定已获准的分组或单节点，逐阶段确认时禁止用 `all` 连跑。所有运行请求使用 `billingScope: {"type": "personal"}` 与 RFC 9562 `UUIDv7` 幂等请求号。提交状态不明时先核查原任务。
+
+**1. 先询价**。将 `TARGET` 设为本次分组（`stage1-3`、`stage4`）或单节点名称。询价不会触发生成。
 
 ```bash
-# 1. 运行前零扣费积分预检（支持 all / stage1-3 / stage4 / 单节点名）
-python3 "$RH" generate estimate --canvas "$CANVAS_ID" --target all
+python3 "$RH" generate estimate --canvas "$CANVAS_ID" --target "$TARGET"
+```
 
-# 2. 分阶段可控出片（推荐：先跑 Stage 1-3 验收首帧，再跑 Stage 4 有声视频）
-python3 "$RH" generate run --canvas "$CANVAS_ID" --target stage1-3 --wait --download-dir ./out/media
-python3 "$RH" generate run --canvas "$CANVAS_ID" --target stage4 --wait --download-dir ./out/media
+**2. 用户确认本次报价及范围后，只运行这一项**。首帧验收后，再为视频单独询价并等待确认。
 
-# 3. 或一键全自动串行跑完 Stage 1-3 -> Stage 4 并自动下载全部首帧 PNG 与分镜有声 MP4
-python3 "$RH" generate run --canvas "$CANVAS_ID" --target all --wait --download-dir ./out/media
+```bash
+if [ -n "$TARGET" ] && [ "$TARGET" != all ]; then
+  python3 "$RH" generate run --canvas "$CANVAS_ID" --target "$TARGET" --wait --download-dir ./out/media
+fi
+```
 
-# 4. 随时从任意已完成画布单独下载全部或指定模态素材（生成 download_manifest.json）
+**3. 按需下载与总装**
+
+```bash
+# 随时从任意已完成画布单独下载全部或指定模态素材（生成 download_manifest.json）
 python3 "$RH" download --canvas "$CANVAS_ID" --out-dir ./out/media --stage all
 
-# 5. 按 workflow.json 锁定的 30fps 剪辑帧表执行 1.0x 原速硬切、8ms 接缝微淡化与 -18 LUFS / -1 dBTP 响度总装，输出最终 1080x1920 竖屏成片 MP4
+# 按 workflow.json 锁定的 30fps 剪辑帧表执行 1.0x 原速硬切、8ms 接缝微淡化与 -18 LUFS / -1 dBTP 响度总装，输出最终 1080x1920 竖屏成片 MP4
 python3 "$RH" assemble \
   --workflow ./out/maoziqi_workflow.json \
   --clips-dir ./out/media/raw_clips \
@@ -116,7 +126,7 @@ python3 "$RH" assemble \
 
 ## 四、本地 Stdio MCP 服务接入（可选）
 
-若宿主 Agent 偏好直接通过 MCP 工具调用（而非执行 CLI 子命令），可将 `tools/runninghub/rh_mcp_server.py` 注册为本地 `stdio` MCP 服务（`python3 "$RH" auth setup-mcp` 会自动完成注册），暴露以下 12 个标准工具：
+若需注册 `tools/runninghub/rh_mcp_server.py`，参阅上方 MCP 注册说明。本地 `stdio` 服务提供以下 12 个标准工具。
 - 离线积分试算使用 `rh_workflow_budget`。
 - 鉴权与查询：`rh_auth_status`、`rh_canvas_list`、`rh_workflow_inspect`、`rh_workflow_estimate`
 - 画布创建与修改：`rh_workflow_create`、`rh_workflow_update_node`、`rh_workflow_modify_edge`、`rh_workflow_sync`
