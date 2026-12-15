@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install FFmpeg & Python dependencies
+        run: |
+          sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+      - name: Secret hygiene check
+        run: |
+          ! grep -rnE "ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|RUNNINGHUB_API_KEY\s*=\s*['\"]?[A-Za-z0-9]{16,}" . --exclude-dir=.git
+      - name: Run full offline unit tests & CLI smoke checks
+        run: |
+          python -m unittest discover -s tests -v
+          python scripts/maoziqi_workflow_cli.py --help >/dev/null
+          python tools/runninghub/rh_tool.py --help >/dev/null
