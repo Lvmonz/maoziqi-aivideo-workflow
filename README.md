@@ -9,31 +9,33 @@
 
 ---
 
-## 🚀 其他电脑 Agent 一键安装与出片提示词（直接复制给任意 Agent）
+## 🚀 其他电脑 Agent 一键安装与交互式创作引导提示词（直接复制给任意 Agent）
 
-将下方提示词完整复制发给任意电脑上的 AI Agent（可按需把末尾主题改成你想拍的内容，如“今天烤红薯”“今天熬梨膏”或附上你家宠物照片）：
+将下方提示词完整复制发给任意电脑上的 AI Agent——Agent 会自动装好最新版 Skill 与依赖、引导登录你自己的 RunningHub 账号，**然后停下来一步步询问你想拍的角色、主题与出片方式，在每个关键节点让你把关确认**（绝不会擅自跑固定示例消耗积分）：
 
 ```text
-请帮我从 GitHub 一键安装最新版的 `maoziqi-aivideo-workflow` 技能，并完成 RunningHub 鉴权、生成猫子柒风格田园宠物 AI 视频 Workflow，以及在 RunningHub 上创建画布、生成并下载合成最终视频：
+请帮我从 GitHub 一键安装最新版的 `maoziqi-aivideo-workflow` 技能，配好环境与 RunningHub 鉴权后，一步步引导我创作并生成猫子柒风格田园宠物 AI 视频（注意：不要擅自使用预设示例主题直接生成，请在环境就绪后向我提问确认创作方案）：
 
-1. 【下载或更新最新版 Skill】
-   - 公开仓库地址：`https://github.com/Lvmonz/maoziqi-aivideo-workflow.git`（分支：`main`）。
-   - 将仓库克隆到通用技能目录 `~/.agents/skills/maoziqi-aivideo-workflow`（若已存在则执行 `git -C ~/.agents/skills/maoziqi-aivideo-workflow pull --ff-only origin main` 拉取最新版），并在本机已存在的 `~/.codex/skills`、`~/.claude/skills` 或 `~/.gemini/config/skills` 中创建同名软链接以便自动发现。
+### 第一步：自动下载/更新最新版 Skill 并完成本地自检
+1. 公开仓库地址：`https://github.com/Lvmonz/maoziqi-aivideo-workflow.git`（分支：`main`）。
+2. 将仓库克隆到通用技能目录 `~/.agents/skills/maoziqi-aivideo-workflow`（若已存在则执行 `git -C ~/.agents/skills/maoziqi-aivideo-workflow pull --ff-only origin main` 更新到最新版），并在本机已存在的 `~/.codex/skills`、`~/.claude/skills` 或 `~/.gemini/config/skills` 中创建同名软链接以便自动发现。
+3. 在 `~/.agents/skills/maoziqi-aivideo-workflow/.venv` 创建 Python 3.10+ 虚拟环境并执行 `pip install -r ~/.agents/skills/maoziqi-aivideo-workflow/requirements.txt`，检查本机 `ffmpeg` 是否可用。
+4. 运行 `~/.agents/skills/maoziqi-aivideo-workflow/.venv/bin/python3 -m unittest discover -s ~/.agents/skills/maoziqi-aivideo-workflow/tests -v` 确认单测全绿，随后完整阅读 `SKILL.md`、`references/maoziqi-style-bible.md`、`references/rhtv-oneclick-workflow-spec.md` 与 `references/runninghub-platform-tools.md`。
 
-2. 【配置 Python 依赖与本地自检】
-   - 在 `~/.agents/skills/maoziqi-aivideo-workflow/.venv` 创建 Python 3.10+ 虚拟环境并执行 `pip install -r ~/.agents/skills/maoziqi-aivideo-workflow/requirements.txt`，检查本机 `ffmpeg` 是否可用。
-   - 运行 `~/.agents/skills/maoziqi-aivideo-workflow/.venv/bin/python3 -m unittest discover -s ~/.agents/skills/maoziqi-aivideo-workflow/tests -v` 确认单测全绿，随后阅读 `SKILL.md`、`references/maoziqi-style-bible.md`、`references/rhtv-oneclick-workflow-spec.md` 与 `references/runninghub-platform-tools.md`。
+### 第二步：检查并引导我完成 RunningHub 账号鉴权
+1. 运行 `~/.agents/skills/maoziqi-aivideo-workflow/.venv/bin/python3 ~/.agents/skills/maoziqi-aivideo-workflow/tools/runninghub/rh_tool.py auth status`。
+2. 若尚未登录（`not_logged_in`），协助我运行 `rh_tool.py auth login` 用我自己的账号完成浏览器 OAuth 2.1 PKCE 授权（无浏览器服务器加 `--manual`），登录完成后告诉我当前账户可用个人积分（`remainPoint`）。
 
-3. 【RunningHub 鉴权检查】
-   - 运行 `~/.agents/skills/maoziqi-aivideo-workflow/.venv/bin/python3 ~/.agents/skills/maoziqi-aivideo-workflow/tools/runninghub/rh_tool.py auth status`。
-   - 若未登录，运行 `rh_tool.py auth login` 完成浏览器 OAuth 2.1 PKCE 授权（无浏览器服务器加 `--manual`），核验个人积分 `remainPoint`。
+### 第三步：停下来向我提问，一步步引导我确定本次创作内容
+在环境与鉴权就绪后，请先暂停执行生成命令，清晰引导我确认以下 3 项选择：
+1. **主角设定**：是用经典的「异瞳白猫 + 矮胖橘猫」默认搭档，还是由我上传自家宠物照片/描述性格外貌（或提供授权参考视频做逆向还原）？
+2. **今日主题与剧情**：我想拍什么田园美食、手作或日常趣事，还是希望按当季乡村生活随机构思一个新题材？
+3. **本次执行目标**：是先在本地生成并审看分镜方案，还是确认分镜后继续推送到 RunningHub 生成并下载合成最终视频？
 
-4. 【生成猫子柒风格四阶段 Workflow JSON】
-   - 生成约 1 分钟的猫子柒风格工作流 `./maoziqi_output/workflow.json`（默认异瞳白猫与矮胖橘猫搭档，主题示例：“今天做桂花糕”）：若本机有 `codex`/`agy`/`claude` CLI 则直接运行 `scripts/maoziqi_workflow_cli.py generate --plot "今天做桂花糕" --out ./maoziqi_output/workflow.json`；否则运行 `scripts/maoziqi_workflow_cli.py sample-blueprint --plot "今天做桂花糕" --seed 42 --out ./maoziqi_output/blueprint.json`，由你按《导演手册》与《拓扑规范》编写四层分镜 JSON 后调用 `compile` 编译并用 `review-cut` 复核通过。
-
-5. 【创建线上画布、生成下载并合成成片 MP4】
-   - 调用 `tools/runninghub/rh_tool.py workflow create --file ./maoziqi_output/workflow.json --estimate` 创建线上四阶段画布并向我汇报 `canvasId` 与预估个人积分。
-   - 经我确认后，调用 `rh_tool.py generate run --canvas <canvasId> --target all --wait --download-dir ./maoziqi_output/media` 生成并下载全部首帧与有声视频分镜，最后调用 `rh_tool.py assemble --workflow ./maoziqi_output/workflow.json --clips-dir ./maoziqi_output/media/raw_clips --out ./maoziqi_output/final_maoziqi_video.mp4` 输出最终 1080x1920 竖屏成片。
+### 第四步：按我的回答分关卡推进（每道关口由我确认）
+1. **本地分镜生成与确认**：按我选定的角色与主题生成并编译 `workflow.json`（有 `codex`/`agy`/`claude` CLI 则调 `generate`，否则调 `sample-blueprint` 获取锁定帧表并由你按《导演手册》撰写四层分镜后 `compile`），用 `review-cut` 自检后向我展示分镜剧情梗概与总时长，支持我按需修改任意镜头。
+2. **线上画布创建与零扣费询价**：我确认分镜后，调用 `tools/runninghub/rh_tool.py workflow create --file <workflow.json> --estimate` 创建四阶段线上画布，向我汇报 `canvasId` 与预估积分（如需微调用 `workflow update-node` 或 `workflow sync`）。
+3. **分阶段可控出片、下载与成片总装**：经我确认积分消耗后，按我的偏好「先跑 `stage1-3` 下载定妆卡与首帧图给我过目 → 满意后再跑 `stage4` 生成有声视频」或「一键跑 `--target all --wait --download-dir <dir>`」（锁定 `billingScope=personal` 仅扣个人积分），最后调用 `rh_tool.py assemble` 按 30fps 锁定帧表执行 `1.0x` 原速硬切与 `-18 LUFS` 响度标准化，交付最终 `1080x1920` 竖屏成片 MP4。
 ```
 
 > 配套的**后续一键更新提示词**与**安全卸载提示词**详见：[docs/one-click-agent-install-prompt.md](./docs/one-click-agent-install-prompt.md)。

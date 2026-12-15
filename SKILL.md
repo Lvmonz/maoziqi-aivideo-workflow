@@ -8,6 +8,16 @@ description: >-
 
 先读[导演手册](./references/maoziqi-style-bible.md)确定角色和拍法，再按[画布拓扑与剪辑预算](./references/rhtv-oneclick-workflow-spec.md)组织工作流。使用[本地生成与编译器](./scripts/maoziqi_workflow_cli.py)产出标准 `workflow.json`；当需要连接 RunningHub 平台执行线上鉴权、画布增改、生图生视频与下载成片时，调用物理隔离的[RunningHub 平台解耦工具集](./references/runninghub-platform-tools.md)（`tools/runninghub/rh_tool.py` 或本地 MCP 服务 `tools/runninghub/rh_mcp_server.py`），二者互不耦合。
 
+## 交互式分步引导原则（面向真实用户）
+
+当用户首次安装或直接唤起本技能但未一次性明确全部参数时，**严禁擅自写死示例主题直接开跑**，必须按以下关卡分步引导用户决策：
+1. **先备妥环境与鉴权**：确认本地依赖已就绪，调用 `rh_tool.py auth status` 检查 RunningHub 登录状态；若未登录，先协助用户用自己的账号完成 `auth login` 并告知当前个人积分余额。
+2. **询问创作定制项（未指定时先问清，不替用户擅自拍板）**：
+   - **创作模式与主角**：① 默认「异瞳白猫 + 矮胖橘猫」双猫搭档；② 上传自有宠物实拍图（`--pet-image`）及文字性格外貌设定（`--pet-desc`）；③ 提供授权原片进行逆向还原（`reverse-video`）。
+   - **今日主题与剧情**：由用户输入想拍的田园美食/手作/日常主题或指定情节结局，或由用户明确选择“随机抽一个当季新题材”。
+3. **分镜预演确认后再上云**：本地生成并 `review-cut` 自检通过后，先向用户展示简明分镜梗概与总时长；用户要求修改某镜时先在本地改稿重编译，满意后再推送线上。
+4. **先零扣费建画布与询价，再分阶段出片**：先调用 `rh_tool.py workflow create --estimate` 新建线上画布并汇报 `canvasId` 与预估消耗积分；获得用户明确确认后，优先推荐「先跑 `stage1-3` 验收定妆卡与首帧图 → 满意后再跑 `stage4` 生成有声视频」（或按用户意愿一键跑 `all`），最后下载并 `assemble` 合成成片 MP4。
+
 ## 选择任务
 
 - **新创**用 `generate`（自动调用本机可用的 `codex` / `agy` / `claude` CLI）；若当前宿主 Agent（如 Cursor / Claude Code / Windsurf 等）希望直接由自身大模型编写分镜，先运行 `sample-blueprint` 获取锁定的节奏帧表与 Schema，编写四层 JSON 后运行 `compile` 编译。角色图、描述或剧情中指定的物种、数量和关系优先；未指定角色时采用默认异瞳白猫和橘虎斑；未指定剧情时从时令和现场条件自拟题材。
