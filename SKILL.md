@@ -6,7 +6,7 @@ description: >-
 
 # 猫子柒田园宠物视频工作流
 
-收到新创点子，先调用内置的[导演与编剧子技能](skills/maoziqi-director-writer/SKILL.md)，从故事决定分镜和保留时长。已有工作流执行和授权逆向跳过这一步。读[导演手册](./references/maoziqi-style-bible.md)确定角色和拍法，再按[画布拓扑与剪辑预算](./references/rhtv-oneclick-workflow-spec.md)组织工作流。使用[本地生成与编译器](./scripts/maoziqi_workflow_cli.py)产出标准 `workflow.json`；当需要连接 RunningHub 平台执行线上鉴权、画布增改、生图生视频与下载成片时，调用物理隔离的[RunningHub 平台解耦工具集](./references/runninghub-platform-tools.md)（`tools/runninghub/rh_tool.py` 或本地 MCP 服务 `tools/runninghub/rh_mcp_server.py`），二者互不耦合。
+收到新创点子，先调用内置的[导演与编剧子技能](skills/maoziqi-director-writer/SKILL.md)，从故事决定分镜和保留时长；若直接按五级 Meta-Prompt 与官方 `rhTV` MCP 端到端规划画布与出片，参阅[元技能 `maoziqi-rhtv-metaskill`](skills/maoziqi-rhtv-metaskill/SKILL.md)与[全流程实战指南](docs/rhtv-mcp-full-workflow-prompt.md)。已有工作流执行和授权逆向跳过编剧步骤。读[导演手册](./references/maoziqi-style-bible.md)确定角色和拍法，再按[画布拓扑与剪辑预算](./references/rhtv-oneclick-workflow-spec.md)组织工作流。使用[本地生成与编译器](./scripts/maoziqi_workflow_cli.py)产出标准 `workflow.json`；当需要连接 RunningHub 平台执行线上鉴权、画布增改、生图生视频与下载成片时，可直接使用已授权的官方 `rhTV` MCP（`https://www.runninghub.cn/canvas-api/v1/mcp`）或物理隔离的[RunningHub 平台解耦工具集](./references/runninghub-platform-tools.md)（`tools/runninghub/rh_tool.py` / `tools/runninghub/rh_mcp_server.py`），二者互不耦合。
 
 ## 默认先省积分
 

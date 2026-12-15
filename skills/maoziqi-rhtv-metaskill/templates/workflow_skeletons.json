@@ -1,0 +1,308 @@
+{
+  "dialects": [
+    "rhTV"
+  ],
+  "nodes": [
+    {
+      "role_signature": "L0|text-image-seedream-v5.5|src_out+->(input)",
+      "stage_slot": "L0|rh-image|src_out+->(input)",
+      "layer_depth": 0,
+      "node_type": "text-image-seedream-v5.5",
+      "count_rule": {
+        "min_all": 1,
+        "min_when_present": 1,
+        "median_when_present": 1.0,
+        "max": 1,
+        "is_singleton": true
+      },
+      "params_template": {
+        "height": 2560,
+        "optimizePromptMode": "standard",
+        "outputFormat": "png",
+        "prompt": "{{PROMPT:L0|text-image-seedream-v5.5|src_out+->(input):prompt}}",
+        "watermark": "false",
+        "width": 1440
+      }
+    },
+    {
+      "role_signature": "L1|image-image-google-nano-banana-3-edit|in+_out+->(input)",
+      "stage_slot": "L1|rh-image|in+_out+->(input)",
+      "layer_depth": 1,
+      "node_type": "image-image-google-nano-banana-3-edit",
+      "count_rule": {
+        "min_all": 2,
+        "min_when_present": 2,
+        "median_when_present": 3.0,
+        "max": 4,
+        "is_singleton": false
+      },
+      "params_template": {
+        "aspectRatio": "4:5",
+        "outputFormat": "png",
+        "prompt": "{{PROMPT:L1|image-image-google-nano-banana-3-edit|in+_out+->(input):prompt}}",
+        "resolution": "4K"
+      }
+    },
+    {
+      "role_signature": "L2|image-image-seedream-v5.5|in+_out+->(input)",
+      "stage_slot": "L2|rh-image|in+_out+->(input)",
+      "layer_depth": 2,
+      "node_type": "image-image-seedream-v5.5",
+      "count_rule": {
+        "min_all": 8,
+        "min_when_present": 8,
+        "median_when_present": 9.0,
+        "max": 16,
+        "is_singleton": false
+      },
+      "params_template": {
+        "background": "auto",
+        "height": 2560,
+        "optimizePromptMode": "standard",
+        "outputFormat": "png",
+        "prompt": "{{PROMPT:L2|image-image-seedream-v5.5|in+_out+->(input):prompt}}",
+        "watermark": "false",
+        "width": 1440
+      }
+    },
+    {
+      "role_signature": "L3|image-image-seedream-v5.5|in+_out+->(input)",
+      "stage_slot": "L3|rh-image|in+_out+->(input)",
+      "layer_depth": 3,
+      "node_type": "image-image-seedream-v5.5",
+      "count_rule": {
+        "min_all": 1,
+        "min_when_present": 1,
+        "median_when_present": 2.0,
+        "max": 3,
+        "is_singleton": false
+      },
+      "params_template": {
+        "background": "auto",
+        "height": 2560,
+        "optimizePromptMode": "standard",
+        "outputFormat": "png",
+        "prompt": "{{PROMPT:L3|image-image-seedream-v5.5|in+_out+->(input):prompt}}",
+        "watermark": "false",
+        "width": 1440
+      }
+    },
+    {
+      "role_signature": "L3|start-video-alibaba-wan-3.0-image-to-video|in+_sink->(end)",
+      "stage_slot": "L3|rh-video|in+_sink->(end)",
+      "layer_depth": 3,
+      "node_type": "start-video-alibaba-wan-3.0-image-to-video",
+      "count_rule": {
+        "min_all": 1,
+        "min_when_present": 1,
+        "median_when_present": 2.0,
+        "max": 3,
+        "is_singleton": false
+      },
+      "params_template": {
+        "aspectRatio": "9:16",
+        "audio": true,
+        "duration": "{{PARAM:L3|start-video-alibaba-wan-3.0-image-to-video|in+_sink->(end):duration}}",
+        "prompt": "{{PROMPT:L3|start-video-alibaba-wan-3.0-image-to-video|in+_sink->(end):prompt}}",
+        "resolution": "1080P"
+      }
+    },
+    {
+      "role_signature": "L3|start-video-seedance-2.5-flash-token|in+_sink->(end)",
+      "stage_slot": "L3|rh-video|in+_sink->(end)",
+      "layer_depth": 3,
+      "node_type": "start-video-seedance-2.5-flash-token",
+      "count_rule": {
+        "min_all": 5,
+        "min_when_present": 5,
+        "median_when_present": 8.0,
+        "max": 14,
+        "is_singleton": false
+      },
+      "params_template": {
+        "bitrateMode": null,
+        "conversionSlots": [
+          "all"
+        ],
+        "duration": "{{PARAM:L3|start-video-seedance-2.5-flash-token|in+_sink->(end):duration}}",
+        "generateAudio": true,
+        "outputFormat": null,
+        "prompt": "{{PROMPT:L3|start-video-seedance-2.5-flash-token|in+_sink->(end):prompt}}",
+        "ratio": "adaptive",
+        "realPersonMode": true,
+        "resolution": "720p",
+        "returnLastFrame": false,
+        "watermark": false
+      }
+    },
+    {
+      "role_signature": "L4|start-video-alibaba-wan-3.0-image-to-video|in+_sink->(end)",
+      "stage_slot": "L4|rh-video|in+_sink->(end)",
+      "layer_depth": 4,
+      "node_type": "start-video-alibaba-wan-3.0-image-to-video",
+      "count_rule": {
+        "min_all": 0,
+        "min_when_present": 1,
+        "median_when_present": 1,
+        "max": 1,
+        "is_singleton": false
+      },
+      "params_template": {
+        "aspectRatio": "9:16",
+        "audio": true,
+        "duration": "{{PARAM:L4|start-video-alibaba-wan-3.0-image-to-video|in+_sink->(end):duration}}",
+        "prompt": "{{PROMPT:L4|start-video-alibaba-wan-3.0-image-to-video|in+_sink->(end):prompt}}",
+        "resolution": "1080P"
+      }
+    },
+    {
+      "role_signature": "L4|start-video-seedance-2.5-flash-token|in+_sink->(end)",
+      "stage_slot": "L4|rh-video|in+_sink->(end)",
+      "layer_depth": 4,
+      "node_type": "start-video-seedance-2.5-flash-token",
+      "count_rule": {
+        "min_all": 0,
+        "min_when_present": 1,
+        "median_when_present": 1,
+        "max": 3,
+        "is_singleton": false
+      },
+      "params_template": {
+        "bitrateMode": null,
+        "conversionSlots": [
+          "all"
+        ],
+        "duration": "{{PARAM:L4|start-video-seedance-2.5-flash-token|in+_sink->(end):duration}}",
+        "generateAudio": true,
+        "outputFormat": null,
+        "prompt": "{{PROMPT:L4|start-video-seedance-2.5-flash-token|in+_sink->(end):prompt}}",
+        "ratio": "adaptive",
+        "realPersonMode": true,
+        "resolution": "720p",
+        "returnLastFrame": false,
+        "watermark": false
+      }
+    }
+  ],
+  "edges": [
+    {
+      "source_role": "L0|text-image-seedream-v5.5|src_out+->(input)",
+      "target_role": "L1|image-image-google-nano-banana-3-edit|in+_out+->(input)",
+      "source_handle": "output",
+      "target_handle": "input",
+      "total_edges": 58,
+      "workflow_presence_rate": 1.0
+    },
+    {
+      "source_role": "L1|image-image-google-nano-banana-3-edit|in+_out+->(input)",
+      "target_role": "L2|image-image-seedream-v5.5|in+_out+->(input)",
+      "source_handle": "output",
+      "target_handle": "input",
+      "total_edges": 249,
+      "workflow_presence_rate": 1.0
+    },
+    {
+      "source_role": "L1|image-image-google-nano-banana-3-edit|in+_out+->(input)",
+      "target_role": "L3|image-image-seedream-v5.5|in+_out+->(input)",
+      "source_handle": "output",
+      "target_handle": "input",
+      "total_edges": 38,
+      "workflow_presence_rate": 1.0
+    },
+    {
+      "source_role": "L2|image-image-seedream-v5.5|in+_out+->(input)",
+      "target_role": "L3|image-image-seedream-v5.5|in+_out+->(input)",
+      "source_handle": "output",
+      "target_handle": "input",
+      "total_edges": 38,
+      "workflow_presence_rate": 1.0
+    },
+    {
+      "source_role": "L2|image-image-seedream-v5.5|in+_out+->(input)",
+      "target_role": "L3|start-video-alibaba-wan-3.0-image-to-video|in+_sink->(end)",
+      "source_handle": "output",
+      "target_handle": "input",
+      "total_edges": 41,
+      "workflow_presence_rate": 1.0
+    },
+    {
+      "source_role": "L2|image-image-seedream-v5.5|in+_out+->(input)",
+      "target_role": "L3|start-video-seedance-2.5-flash-token|in+_sink->(end)",
+      "source_handle": "output",
+      "target_handle": "input",
+      "total_edges": 170,
+      "workflow_presence_rate": 1.0
+    },
+    {
+      "source_role": "L3|image-image-seedream-v5.5|in+_out+->(input)",
+      "target_role": "L4|start-video-alibaba-wan-3.0-image-to-video|in+_sink->(end)",
+      "source_handle": "output",
+      "target_handle": "input",
+      "total_edges": 11,
+      "workflow_presence_rate": 0.55
+    },
+    {
+      "source_role": "L3|image-image-seedream-v5.5|in+_out+->(input)",
+      "target_role": "L4|start-video-seedance-2.5-flash-token|in+_sink->(end)",
+      "source_handle": "output",
+      "target_handle": "input",
+      "total_edges": 27,
+      "workflow_presence_rate": 0.85
+    }
+  ],
+  "cardinality_invariants": [
+    {
+      "kind": "COUNT_BIJECTION",
+      "lhs": "role:L2|image-image-seedream-v5.5|in+_out+->(input)",
+      "rhs": "stage:L3|rh-video|in+_sink->(end)",
+      "edge_linked": true,
+      "formula": "count(role:L2|image-image-seedream-v5.5|in+_out+->(input)) == count(stage:L3|rh-video|in+_sink->(end))",
+      "support_wfs": 20,
+      "pass_rate": 1.0
+    },
+    {
+      "kind": "COUNT_BIJECTION",
+      "lhs": "role:L3|image-image-seedream-v5.5|in+_out+->(input)",
+      "rhs": "stage:L4|rh-video|in+_sink->(end)",
+      "edge_linked": true,
+      "formula": "count(role:L3|image-image-seedream-v5.5|in+_out+->(input)) == count(stage:L4|rh-video|in+_sink->(end))",
+      "support_wfs": 20,
+      "pass_rate": 1.0
+    },
+    {
+      "kind": "COUNT_BIJECTION",
+      "lhs": "op:image-image-seedream-v5.5|in+_out+->(input)",
+      "rhs": "family:rh-video|in+_sink->(end)",
+      "edge_linked": true,
+      "formula": "count(op:image-image-seedream-v5.5|in+_out+->(input)) == count(family:rh-video|in+_sink->(end))",
+      "support_wfs": 20,
+      "pass_rate": 1.0
+    },
+    {
+      "kind": "CEIL_CAPACITY_FANOUT",
+      "parent": "role:L1|image-image-google-nano-banana-3-edit|in+_out+->(input)",
+      "child": "op:image-image-seedream-v5.5|in+_out+->(input)",
+      "capacity": 5,
+      "candidate_capacities": [
+        5
+      ],
+      "min_observed_sole_fanout": 5,
+      "formula": "count(role:L1|image-image-google-nano-banana-3-edit|in+_out+->(input)) == ceil(count(op:image-image-seedream-v5.5|in+_out+->(input)) / 5)",
+      "support_wfs": 20,
+      "pass_rate": 1.0
+    }
+  ],
+  "param_couplings": [
+    {
+      "kind": "TIMELINE_PARAM_ENVELOPE",
+      "stage_slot": "rh-video|in+_sink->(end)",
+      "param": "duration",
+      "formula": "duration >= nle_shot_seconds (delta min=0.333s, max=2.200s)",
+      "sample_count": 249,
+      "strict_envelope_pass_rate": 1.0,
+      "min_delta_sec": 0.333,
+      "max_delta_sec": 2.2,
+      "holds_strictly": true
+    }
+  ]
+}

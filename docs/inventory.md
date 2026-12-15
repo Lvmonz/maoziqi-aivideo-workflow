@@ -8,6 +8,8 @@
 | `references/maoziqi-style-bible.md` | 核心创作层（RSI） | 猫子柒风格田园宠物短片导演手册 | 必需 |
 | `references/rhtv-oneclick-workflow-spec.md` | 核心创作层（RSI） | 四阶段纯内生 `0→1` 画布拓扑与剪辑预算规范 | 必需 |
 | `skills/maoziqi-director-writer/` | 核心创作层 | 子技能、故事推演、导演稿格式 | 新创 |
+| `skills/maoziqi-rhtv-metaskill/` | 核心创作与 `rhTV` MCP 子技能 | 五级 Meta-Prompt 模板、结构约束、`"4K"` 云端契约、独立校验脚本 `validate_invariants.py` 与 `rhTV` MCP 全流程手册 | Meta-Prompt 生成 / `rhTV` MCP 全流程 |
+| `docs/rhtv-mcp-full-workflow-prompt.md` | 提示词与接入文档 | 完整五级 Meta-Prompt 提示词 + 官方 `rhTV` MCP 安装、建图、询价、出片与 `1.0x` 硬切总装全流程 | 可选参考 / 一键复用 |
 | `scripts/director_plan.py` | 核心创作层 | 导演稿校验与四层分镜映射 | 必需 |
 | `templates/review-cut.html` | 核心创作层 | 离线分镜文字试读页 | HTML 导出时必需 |
 | `tests/test_director.py` | 离线测试 | 导演稿时长、交界、返修及隐私 | 测试必需 |
@@ -24,6 +26,7 @@
 | `tests/test_quality.py`、`tests/test_quality_sync.py` | 离线测试 | 画质档位、画布参数、绑定与双向同步 | 测试必需 |
 | `tests/test_budget.py` | 离线测试 | 试算、未知费用、注册错误处理 | 测试必需 |
 | `tests/test_mcp_lifecycle.py` | 离线测试 | stdio 握手和隔离客户端注册、更新、回退与移除 | 测试必需 |
+| `tests/test_rhtv_metaskill.py` | 离线测试 | `maoziqi-rhtv-metaskill` 文件完整度、`"4K"` 契约、独立校验器与文档脱敏卫生检查 | 测试必需 |
 
 ## 2. 运行环境与外部服务边界
 

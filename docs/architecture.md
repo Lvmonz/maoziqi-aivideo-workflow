@@ -9,6 +9,7 @@ flowchart LR
         D["编译器与复核器<br/>maoziqi_workflow_cli.py"]
         E["纯内生 0->1 双门禁<br/>pure_zero_validators.py"]
         P["导演与编剧<br/>skills/maoziqi-director-writer"] --> T["导演稿转换<br/>director_plan.py"]
+        M0["五级 Meta-Prompt 元技能<br/>skills/maoziqi-rhtv-metaskill"] --> E
         T --> D
         C -.旧版随机节奏.-> D
         A & B --> D --> E

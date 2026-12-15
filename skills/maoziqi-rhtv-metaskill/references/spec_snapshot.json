@@ -1,0 +1,1371 @@
+{
+  "schema_version": "1.0.0",
+  "corpus_stats": {
+    "train_workflow_count": 20,
+    "train_workflow_ids": [
+      "workflow_01",
+      "workflow_02",
+      "workflow_03",
+      "workflow_04",
+      "workflow_05",
+      "workflow_06",
+      "workflow_07",
+      "workflow_08",
+      "workflow_09",
+      "workflow_10",
+      "workflow_11",
+      "workflow_12",
+      "workflow_13",
+      "workflow_14",
+      "workflow_15",
+      "workflow_16",
+      "workflow_17",
+      "workflow_18",
+      "workflow_19",
+      "workflow_20"
+    ],
+    "dialects": [
+      "rhTV"
+    ],
+    "group_count_range": [
+      2,
+      2
+    ],
+    "total_unique_roles": 8,
+    "total_unique_edge_patterns": 8
+  },
+  "roles": {
+    "L0|text-image-seedream-v5.5|src_out+->(input)": {
+      "role_signature": "L0|text-image-seedream-v5.5|src_out+->(input)",
+      "stage_slot": "L0|rh-image|src_out+->(input)",
+      "layer_depth": 0,
+      "node_type": "text-image-seedream-v5.5",
+      "native_type": "rh-image",
+      "model_mode": "text-image",
+      "workflow_presence": 20,
+      "workflow_presence_rate": 1.0,
+      "total_instances": 20,
+      "count_per_wf": {
+        "min_all": 1,
+        "min_when_present": 1,
+        "median_when_present": 1.0,
+        "max": 1,
+        "is_singleton": true
+      },
+      "in_degree_observed": [
+        0
+      ],
+      "out_degree_observed": [
+        2,
+        3,
+        4
+      ],
+      "params": {
+        "height": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 20,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": 2560,
+          "allowed_types": [
+            "int"
+          ]
+        },
+        "optimizePromptMode": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 20,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "standard",
+          "allowed_types": [
+            "str"
+          ]
+        },
+        "outputFormat": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 20,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "png",
+          "allowed_types": [
+            "str"
+          ]
+        },
+        "prompt": {
+          "provenance_class": "CONTENT_PROMPT_SLOT",
+          "observed_instances": 20,
+          "null_count": 0,
+          "unique_values": 20,
+          "char_length_stats": {
+            "count": 20,
+            "min": 315,
+            "p10": 341.7,
+            "median": 413.0,
+            "p90": 496.4,
+            "max": 595
+          },
+          "structural_markers": []
+        },
+        "watermark": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 20,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "false",
+          "allowed_types": [
+            "str"
+          ]
+        },
+        "width": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 20,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": 1440,
+          "allowed_types": [
+            "int"
+          ]
+        }
+      }
+    },
+    "L1|image-image-google-nano-banana-3-edit|in+_out+->(input)": {
+      "role_signature": "L1|image-image-google-nano-banana-3-edit|in+_out+->(input)",
+      "stage_slot": "L1|rh-image|in+_out+->(input)",
+      "layer_depth": 1,
+      "node_type": "image-image-google-nano-banana-3-edit",
+      "native_type": "rh-image",
+      "model_mode": "image-image",
+      "workflow_presence": 20,
+      "workflow_presence_rate": 1.0,
+      "total_instances": 58,
+      "count_per_wf": {
+        "min_all": 2,
+        "min_when_present": 2,
+        "median_when_present": 3.0,
+        "max": 4,
+        "is_singleton": false
+      },
+      "in_degree_observed": [
+        1
+      ],
+      "out_degree_observed": [
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "params": {
+        "aspectRatio": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 58,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "4:5",
+          "allowed_types": [
+            "str"
+          ]
+        },
+        "outputFormat": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 58,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "png",
+          "allowed_types": [
+            "str"
+          ]
+        },
+        "prompt": {
+          "provenance_class": "CONTENT_PROMPT_SLOT",
+          "observed_instances": 58,
+          "null_count": 0,
+          "unique_values": 58,
+          "char_length_stats": {
+            "count": 58,
+            "min": 208,
+            "p10": 306.6,
+            "median": 394.0,
+            "p90": 517.3,
+            "max": 708
+          },
+          "structural_markers": []
+        },
+        "resolution": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 58,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "4K",
+          "allowed_types": [
+            "str"
+          ]
+        }
+      }
+    },
+    "L2|image-image-seedream-v5.5|in+_out+->(input)": {
+      "role_signature": "L2|image-image-seedream-v5.5|in+_out+->(input)",
+      "stage_slot": "L2|rh-image|in+_out+->(input)",
+      "layer_depth": 2,
+      "node_type": "image-image-seedream-v5.5",
+      "native_type": "rh-image",
+      "model_mode": "image-image",
+      "workflow_presence": 20,
+      "workflow_presence_rate": 1.0,
+      "total_instances": 211,
+      "count_per_wf": {
+        "min_all": 8,
+        "min_when_present": 8,
+        "median_when_present": 9.0,
+        "max": 16,
+        "is_singleton": false
+      },
+      "in_degree_observed": [
+        1,
+        2
+      ],
+      "out_degree_observed": [
+        1,
+        2
+      ],
+      "params": {
+        "background": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 211,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "auto",
+          "allowed_types": [
+            "str"
+          ]
+        },
+        "height": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 211,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": 2560,
+          "allowed_types": [
+            "int"
+          ]
+        },
+        "optimizePromptMode": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 211,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "standard",
+          "allowed_types": [
+            "str"
+          ]
+        },
+        "outputFormat": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 211,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "png",
+          "allowed_types": [
+            "str"
+          ]
+        },
+        "prompt": {
+          "provenance_class": "CONTENT_PROMPT_SLOT",
+          "observed_instances": 211,
+          "null_count": 0,
+          "unique_values": 211,
+          "char_length_stats": {
+            "count": 211,
+            "min": 61,
+            "p10": 68.0,
+            "median": 85.0,
+            "p90": 121.0,
+            "max": 136
+          },
+          "structural_markers": []
+        },
+        "watermark": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 211,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "false",
+          "allowed_types": [
+            "str"
+          ]
+        },
+        "width": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 211,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": 1440,
+          "allowed_types": [
+            "int"
+          ]
+        }
+      }
+    },
+    "L3|image-image-seedream-v5.5|in+_out+->(input)": {
+      "role_signature": "L3|image-image-seedream-v5.5|in+_out+->(input)",
+      "stage_slot": "L3|rh-image|in+_out+->(input)",
+      "layer_depth": 3,
+      "node_type": "image-image-seedream-v5.5",
+      "native_type": "rh-image",
+      "model_mode": "image-image",
+      "workflow_presence": 20,
+      "workflow_presence_rate": 1.0,
+      "total_instances": 38,
+      "count_per_wf": {
+        "min_all": 1,
+        "min_when_present": 1,
+        "median_when_present": 2.0,
+        "max": 3,
+        "is_singleton": false
+      },
+      "in_degree_observed": [
+        2
+      ],
+      "out_degree_observed": [
+        1
+      ],
+      "params": {
+        "background": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 38,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "auto",
+          "allowed_types": [
+            "str"
+          ]
+        },
+        "height": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 38,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": 2560,
+          "allowed_types": [
+            "int"
+          ]
+        },
+        "optimizePromptMode": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 38,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "standard",
+          "allowed_types": [
+            "str"
+          ]
+        },
+        "outputFormat": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 38,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "png",
+          "allowed_types": [
+            "str"
+          ]
+        },
+        "prompt": {
+          "provenance_class": "CONTENT_PROMPT_SLOT",
+          "observed_instances": 38,
+          "null_count": 0,
+          "unique_values": 38,
+          "char_length_stats": {
+            "count": 38,
+            "min": 66,
+            "p10": 71.9,
+            "median": 86.5,
+            "p90": 125.2,
+            "max": 133
+          },
+          "structural_markers": []
+        },
+        "watermark": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 38,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "false",
+          "allowed_types": [
+            "str"
+          ]
+        },
+        "width": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 38,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": 1440,
+          "allowed_types": [
+            "int"
+          ]
+        }
+      }
+    },
+    "L3|start-video-alibaba-wan-3.0-image-to-video|in+_sink->(end)": {
+      "role_signature": "L3|start-video-alibaba-wan-3.0-image-to-video|in+_sink->(end)",
+      "stage_slot": "L3|rh-video|in+_sink->(end)",
+      "layer_depth": 3,
+      "node_type": "start-video-alibaba-wan-3.0-image-to-video",
+      "native_type": "rh-video",
+      "model_mode": "start-video",
+      "workflow_presence": 20,
+      "workflow_presence_rate": 1.0,
+      "total_instances": 41,
+      "count_per_wf": {
+        "min_all": 1,
+        "min_when_present": 1,
+        "median_when_present": 2.0,
+        "max": 3,
+        "is_singleton": false
+      },
+      "in_degree_observed": [
+        1
+      ],
+      "out_degree_observed": [
+        0
+      ],
+      "params": {
+        "aspectRatio": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 41,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "9:16",
+          "allowed_types": [
+            "str"
+          ]
+        },
+        "audio": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 41,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": true,
+          "allowed_types": [
+            "bool"
+          ]
+        },
+        "duration": {
+          "provenance_class": "BRANCH_VARIANT",
+          "observed_instances": 41,
+          "null_count": 0,
+          "unique_values": 5,
+          "value_distribution": [
+            {
+              "value": "5",
+              "count": 12
+            },
+            {
+              "value": "4",
+              "count": 10
+            },
+            {
+              "value": "6",
+              "count": 8
+            },
+            {
+              "value": "7",
+              "count": 6
+            },
+            {
+              "value": "8",
+              "count": 5
+            }
+          ],
+          "numeric_range": {
+            "min": 4.0,
+            "max": 8.0,
+            "median": 5.0
+          }
+        },
+        "prompt": {
+          "provenance_class": "CONTENT_PROMPT_SLOT",
+          "observed_instances": 41,
+          "null_count": 0,
+          "unique_values": 41,
+          "char_length_stats": {
+            "count": 41,
+            "min": 133,
+            "p10": 137.0,
+            "median": 141.0,
+            "p90": 150.0,
+            "max": 160
+          },
+          "structural_markers": [
+            {
+              "marker": "原声：",
+              "instance_rate": 1.0,
+              "workflow_rate": 1.0
+            }
+          ]
+        },
+        "resolution": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 41,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "1080P",
+          "allowed_types": [
+            "str"
+          ]
+        }
+      }
+    },
+    "L3|start-video-seedance-2.5-flash-token|in+_sink->(end)": {
+      "role_signature": "L3|start-video-seedance-2.5-flash-token|in+_sink->(end)",
+      "stage_slot": "L3|rh-video|in+_sink->(end)",
+      "layer_depth": 3,
+      "node_type": "start-video-seedance-2.5-flash-token",
+      "native_type": "rh-video",
+      "model_mode": "start-video",
+      "workflow_presence": 20,
+      "workflow_presence_rate": 1.0,
+      "total_instances": 170,
+      "count_per_wf": {
+        "min_all": 5,
+        "min_when_present": 5,
+        "median_when_present": 8.0,
+        "max": 14,
+        "is_singleton": false
+      },
+      "in_degree_observed": [
+        1
+      ],
+      "out_degree_observed": [
+        0
+      ],
+      "params": {
+        "bitrateMode": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 170,
+          "null_count": 170,
+          "unique_values": 0,
+          "constant_value": null,
+          "allowed_types": []
+        },
+        "conversionSlots": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 170,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": [
+            "all"
+          ],
+          "allowed_types": [
+            "list"
+          ]
+        },
+        "duration": {
+          "provenance_class": "BRANCH_VARIANT",
+          "observed_instances": 170,
+          "null_count": 0,
+          "unique_values": 8,
+          "value_distribution": [
+            {
+              "value": "8",
+              "count": 32
+            },
+            {
+              "value": "6",
+              "count": 31
+            },
+            {
+              "value": "7",
+              "count": 24
+            },
+            {
+              "value": "4",
+              "count": 23
+            },
+            {
+              "value": "5",
+              "count": 21
+            },
+            {
+              "value": "9",
+              "count": 20
+            },
+            {
+              "value": "10",
+              "count": 13
+            },
+            {
+              "value": "11",
+              "count": 6
+            }
+          ],
+          "numeric_range": {
+            "min": 4.0,
+            "max": 11.0,
+            "median": 7.0
+          }
+        },
+        "generateAudio": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 170,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": true,
+          "allowed_types": [
+            "bool"
+          ]
+        },
+        "outputFormat": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 170,
+          "null_count": 170,
+          "unique_values": 0,
+          "constant_value": null,
+          "allowed_types": []
+        },
+        "prompt": {
+          "provenance_class": "CONTENT_PROMPT_SLOT",
+          "observed_instances": 170,
+          "null_count": 0,
+          "unique_values": 170,
+          "char_length_stats": {
+            "count": 170,
+            "min": 130,
+            "p10": 138.0,
+            "median": 144.0,
+            "p90": 150.0,
+            "max": 163
+          },
+          "structural_markers": [
+            {
+              "marker": "原声：",
+              "instance_rate": 1.0,
+              "workflow_rate": 1.0
+            }
+          ]
+        },
+        "ratio": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 170,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "adaptive",
+          "allowed_types": [
+            "str"
+          ]
+        },
+        "realPersonMode": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 170,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": true,
+          "allowed_types": [
+            "bool"
+          ]
+        },
+        "resolution": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 170,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "720p",
+          "allowed_types": [
+            "str"
+          ]
+        },
+        "returnLastFrame": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 170,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": false,
+          "allowed_types": [
+            "bool"
+          ]
+        },
+        "watermark": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 170,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": false,
+          "allowed_types": [
+            "bool"
+          ]
+        }
+      }
+    },
+    "L4|start-video-alibaba-wan-3.0-image-to-video|in+_sink->(end)": {
+      "role_signature": "L4|start-video-alibaba-wan-3.0-image-to-video|in+_sink->(end)",
+      "stage_slot": "L4|rh-video|in+_sink->(end)",
+      "layer_depth": 4,
+      "node_type": "start-video-alibaba-wan-3.0-image-to-video",
+      "native_type": "rh-video",
+      "model_mode": "start-video",
+      "workflow_presence": 11,
+      "workflow_presence_rate": 0.55,
+      "total_instances": 11,
+      "count_per_wf": {
+        "min_all": 0,
+        "min_when_present": 1,
+        "median_when_present": 1,
+        "max": 1,
+        "is_singleton": false
+      },
+      "in_degree_observed": [
+        1
+      ],
+      "out_degree_observed": [
+        0
+      ],
+      "params": {
+        "aspectRatio": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 11,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "9:16",
+          "allowed_types": [
+            "str"
+          ]
+        },
+        "audio": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 11,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": true,
+          "allowed_types": [
+            "bool"
+          ]
+        },
+        "duration": {
+          "provenance_class": "BRANCH_VARIANT",
+          "observed_instances": 11,
+          "null_count": 0,
+          "unique_values": 6,
+          "value_distribution": [
+            {
+              "value": "4",
+              "count": 4
+            },
+            {
+              "value": "7",
+              "count": 3
+            },
+            {
+              "value": "5",
+              "count": 1
+            },
+            {
+              "value": "8",
+              "count": 1
+            },
+            {
+              "value": "6",
+              "count": 1
+            },
+            {
+              "value": "9",
+              "count": 1
+            }
+          ],
+          "numeric_range": {
+            "min": 4.0,
+            "max": 9.0,
+            "median": 6.0
+          }
+        },
+        "prompt": {
+          "provenance_class": "CONTENT_PROMPT_SLOT",
+          "observed_instances": 11,
+          "null_count": 0,
+          "unique_values": 11,
+          "char_length_stats": {
+            "count": 11,
+            "min": 136,
+            "p10": 137.0,
+            "median": 144.0,
+            "p90": 150.0,
+            "max": 151
+          },
+          "structural_markers": [
+            {
+              "marker": "原声：",
+              "instance_rate": 1.0,
+              "workflow_rate": 1.0
+            }
+          ]
+        },
+        "resolution": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 11,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "1080P",
+          "allowed_types": [
+            "str"
+          ]
+        }
+      }
+    },
+    "L4|start-video-seedance-2.5-flash-token|in+_sink->(end)": {
+      "role_signature": "L4|start-video-seedance-2.5-flash-token|in+_sink->(end)",
+      "stage_slot": "L4|rh-video|in+_sink->(end)",
+      "layer_depth": 4,
+      "node_type": "start-video-seedance-2.5-flash-token",
+      "native_type": "rh-video",
+      "model_mode": "start-video",
+      "workflow_presence": 17,
+      "workflow_presence_rate": 0.85,
+      "total_instances": 27,
+      "count_per_wf": {
+        "min_all": 0,
+        "min_when_present": 1,
+        "median_when_present": 1,
+        "max": 3,
+        "is_singleton": false
+      },
+      "in_degree_observed": [
+        1
+      ],
+      "out_degree_observed": [
+        0
+      ],
+      "params": {
+        "bitrateMode": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 27,
+          "null_count": 27,
+          "unique_values": 0,
+          "constant_value": null,
+          "allowed_types": []
+        },
+        "conversionSlots": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 27,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": [
+            "all"
+          ],
+          "allowed_types": [
+            "list"
+          ]
+        },
+        "duration": {
+          "provenance_class": "BRANCH_VARIANT",
+          "observed_instances": 27,
+          "null_count": 0,
+          "unique_values": 8,
+          "value_distribution": [
+            {
+              "value": "6",
+              "count": 10
+            },
+            {
+              "value": "8",
+              "count": 5
+            },
+            {
+              "value": "5",
+              "count": 4
+            },
+            {
+              "value": "7",
+              "count": 2
+            },
+            {
+              "value": "10",
+              "count": 2
+            },
+            {
+              "value": "9",
+              "count": 2
+            },
+            {
+              "value": "11",
+              "count": 1
+            },
+            {
+              "value": "4",
+              "count": 1
+            }
+          ],
+          "numeric_range": {
+            "min": 4.0,
+            "max": 11.0,
+            "median": 6.0
+          }
+        },
+        "generateAudio": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 27,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": true,
+          "allowed_types": [
+            "bool"
+          ]
+        },
+        "outputFormat": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 27,
+          "null_count": 27,
+          "unique_values": 0,
+          "constant_value": null,
+          "allowed_types": []
+        },
+        "prompt": {
+          "provenance_class": "CONTENT_PROMPT_SLOT",
+          "observed_instances": 27,
+          "null_count": 0,
+          "unique_values": 27,
+          "char_length_stats": {
+            "count": 27,
+            "min": 135,
+            "p10": 137.0,
+            "median": 143.0,
+            "p90": 147.0,
+            "max": 151
+          },
+          "structural_markers": [
+            {
+              "marker": "原声：",
+              "instance_rate": 1.0,
+              "workflow_rate": 1.0
+            }
+          ]
+        },
+        "ratio": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 27,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "adaptive",
+          "allowed_types": [
+            "str"
+          ]
+        },
+        "realPersonMode": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 27,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": true,
+          "allowed_types": [
+            "bool"
+          ]
+        },
+        "resolution": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 27,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": "720p",
+          "allowed_types": [
+            "str"
+          ]
+        },
+        "returnLastFrame": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 27,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": false,
+          "allowed_types": [
+            "bool"
+          ]
+        },
+        "watermark": {
+          "provenance_class": "INVARIANT_CONST",
+          "observed_instances": 27,
+          "null_count": 0,
+          "unique_values": 1,
+          "constant_value": false,
+          "allowed_types": [
+            "bool"
+          ]
+        }
+      }
+    }
+  },
+  "edges": [
+    {
+      "source_role": "L0|text-image-seedream-v5.5|src_out+->(input)",
+      "target_role": "L1|image-image-google-nano-banana-3-edit|in+_out+->(input)",
+      "source_handle": "output",
+      "target_handle": "input",
+      "total_edges": 58,
+      "workflow_presence_rate": 1.0
+    },
+    {
+      "source_role": "L1|image-image-google-nano-banana-3-edit|in+_out+->(input)",
+      "target_role": "L2|image-image-seedream-v5.5|in+_out+->(input)",
+      "source_handle": "output",
+      "target_handle": "input",
+      "total_edges": 249,
+      "workflow_presence_rate": 1.0
+    },
+    {
+      "source_role": "L1|image-image-google-nano-banana-3-edit|in+_out+->(input)",
+      "target_role": "L3|image-image-seedream-v5.5|in+_out+->(input)",
+      "source_handle": "output",
+      "target_handle": "input",
+      "total_edges": 38,
+      "workflow_presence_rate": 1.0
+    },
+    {
+      "source_role": "L2|image-image-seedream-v5.5|in+_out+->(input)",
+      "target_role": "L3|image-image-seedream-v5.5|in+_out+->(input)",
+      "source_handle": "output",
+      "target_handle": "input",
+      "total_edges": 38,
+      "workflow_presence_rate": 1.0
+    },
+    {
+      "source_role": "L2|image-image-seedream-v5.5|in+_out+->(input)",
+      "target_role": "L3|start-video-alibaba-wan-3.0-image-to-video|in+_sink->(end)",
+      "source_handle": "output",
+      "target_handle": "input",
+      "total_edges": 41,
+      "workflow_presence_rate": 1.0
+    },
+    {
+      "source_role": "L2|image-image-seedream-v5.5|in+_out+->(input)",
+      "target_role": "L3|start-video-seedance-2.5-flash-token|in+_sink->(end)",
+      "source_handle": "output",
+      "target_handle": "input",
+      "total_edges": 170,
+      "workflow_presence_rate": 1.0
+    },
+    {
+      "source_role": "L3|image-image-seedream-v5.5|in+_out+->(input)",
+      "target_role": "L4|start-video-alibaba-wan-3.0-image-to-video|in+_sink->(end)",
+      "source_handle": "output",
+      "target_handle": "input",
+      "total_edges": 11,
+      "workflow_presence_rate": 0.55
+    },
+    {
+      "source_role": "L3|image-image-seedream-v5.5|in+_out+->(input)",
+      "target_role": "L4|start-video-seedance-2.5-flash-token|in+_sink->(end)",
+      "source_handle": "output",
+      "target_handle": "input",
+      "total_edges": 27,
+      "workflow_presence_rate": 0.85
+    }
+  ],
+  "stage_branch_groups": [
+    {
+      "stage_slot": "L3|rh-video|in+_sink->(end)",
+      "workflow_presence_rate": 1.0,
+      "branches": [
+        {
+          "role_signature": "L3|start-video-alibaba-wan-3.0-image-to-video|in+_sink->(end)",
+          "node_type": "start-video-alibaba-wan-3.0-image-to-video",
+          "total_instances": 41,
+          "share_of_stage": 0.1943,
+          "workflow_presence_rate": 1.0,
+          "prompt_median_chars": 141.0,
+          "invariant_const_params": {
+            "aspectRatio": "9:16",
+            "audio": true,
+            "resolution": "1080P"
+          }
+        },
+        {
+          "role_signature": "L3|start-video-seedance-2.5-flash-token|in+_sink->(end)",
+          "node_type": "start-video-seedance-2.5-flash-token",
+          "total_instances": 170,
+          "share_of_stage": 0.8057,
+          "workflow_presence_rate": 1.0,
+          "prompt_median_chars": 144.0,
+          "invariant_const_params": {
+            "bitrateMode": null,
+            "conversionSlots": [
+              "all"
+            ],
+            "generateAudio": true,
+            "outputFormat": null,
+            "ratio": "adaptive",
+            "realPersonMode": true,
+            "resolution": "720p",
+            "returnLastFrame": false,
+            "watermark": false
+          }
+        }
+      ]
+    },
+    {
+      "stage_slot": "L4|rh-video|in+_sink->(end)",
+      "workflow_presence_rate": 1.0,
+      "branches": [
+        {
+          "role_signature": "L4|start-video-alibaba-wan-3.0-image-to-video|in+_sink->(end)",
+          "node_type": "start-video-alibaba-wan-3.0-image-to-video",
+          "total_instances": 11,
+          "share_of_stage": 0.2895,
+          "workflow_presence_rate": 0.55,
+          "prompt_median_chars": 144.0,
+          "invariant_const_params": {
+            "aspectRatio": "9:16",
+            "audio": true,
+            "resolution": "1080P"
+          }
+        },
+        {
+          "role_signature": "L4|start-video-seedance-2.5-flash-token|in+_sink->(end)",
+          "node_type": "start-video-seedance-2.5-flash-token",
+          "total_instances": 27,
+          "share_of_stage": 0.7105,
+          "workflow_presence_rate": 0.85,
+          "prompt_median_chars": 143.0,
+          "invariant_const_params": {
+            "bitrateMode": null,
+            "conversionSlots": [
+              "all"
+            ],
+            "generateAudio": true,
+            "outputFormat": null,
+            "ratio": "adaptive",
+            "realPersonMode": true,
+            "resolution": "720p",
+            "returnLastFrame": false,
+            "watermark": false
+          }
+        }
+      ]
+    }
+  ],
+  "cardinality_invariants": [
+    {
+      "kind": "COUNT_BIJECTION",
+      "lhs": "role:L2|image-image-seedream-v5.5|in+_out+->(input)",
+      "rhs": "stage:L3|rh-video|in+_sink->(end)",
+      "edge_linked": true,
+      "formula": "count(role:L2|image-image-seedream-v5.5|in+_out+->(input)) == count(stage:L3|rh-video|in+_sink->(end))",
+      "support_wfs": 20,
+      "pass_rate": 1.0
+    },
+    {
+      "kind": "COUNT_BIJECTION",
+      "lhs": "role:L3|image-image-seedream-v5.5|in+_out+->(input)",
+      "rhs": "stage:L4|rh-video|in+_sink->(end)",
+      "edge_linked": true,
+      "formula": "count(role:L3|image-image-seedream-v5.5|in+_out+->(input)) == count(stage:L4|rh-video|in+_sink->(end))",
+      "support_wfs": 20,
+      "pass_rate": 1.0
+    },
+    {
+      "kind": "COUNT_BIJECTION",
+      "lhs": "op:image-image-seedream-v5.5|in+_out+->(input)",
+      "rhs": "family:rh-video|in+_sink->(end)",
+      "edge_linked": true,
+      "formula": "count(op:image-image-seedream-v5.5|in+_out+->(input)) == count(family:rh-video|in+_sink->(end))",
+      "support_wfs": 20,
+      "pass_rate": 1.0
+    },
+    {
+      "kind": "CEIL_CAPACITY_FANOUT",
+      "parent": "role:L1|image-image-google-nano-banana-3-edit|in+_out+->(input)",
+      "child": "op:image-image-seedream-v5.5|in+_out+->(input)",
+      "capacity": 5,
+      "candidate_capacities": [
+        5
+      ],
+      "min_observed_sole_fanout": 5,
+      "formula": "count(role:L1|image-image-google-nano-banana-3-edit|in+_out+->(input)) == ceil(count(op:image-image-seedream-v5.5|in+_out+->(input)) / 5)",
+      "support_wfs": 20,
+      "pass_rate": 1.0
+    }
+  ],
+  "param_couplings": [
+    {
+      "kind": "TIMELINE_PARAM_ENVELOPE",
+      "stage_slot": "rh-video|in+_sink->(end)",
+      "param": "duration",
+      "formula": "duration >= nle_shot_seconds (delta min=0.333s, max=2.200s)",
+      "sample_count": 249,
+      "strict_envelope_pass_rate": 1.0,
+      "min_delta_sec": 0.333,
+      "max_delta_sec": 2.2,
+      "holds_strictly": true
+    }
+  ],
+  "prompt_slot_bank": [
+    {
+      "role_signature": "L0|text-image-seedream-v5.5|src_out+->(input)",
+      "stage_slot": "L0|rh-image|src_out+->(input)",
+      "node_type": "text-image-seedream-v5.5",
+      "param_key": "prompt",
+      "char_length_stats": {
+        "count": 20,
+        "min": 315,
+        "p10": 341.7,
+        "median": 413.0,
+        "p90": 496.4,
+        "max": 595
+      },
+      "structural_markers": [],
+      "train_exemplars": []
+    },
+    {
+      "role_signature": "L1|image-image-google-nano-banana-3-edit|in+_out+->(input)",
+      "stage_slot": "L1|rh-image|in+_out+->(input)",
+      "node_type": "image-image-google-nano-banana-3-edit",
+      "param_key": "prompt",
+      "char_length_stats": {
+        "count": 58,
+        "min": 208,
+        "p10": 306.6,
+        "median": 394.0,
+        "p90": 517.3,
+        "max": 708
+      },
+      "structural_markers": [],
+      "train_exemplars": []
+    },
+    {
+      "role_signature": "L2|image-image-seedream-v5.5|in+_out+->(input)",
+      "stage_slot": "L2|rh-image|in+_out+->(input)",
+      "node_type": "image-image-seedream-v5.5",
+      "param_key": "prompt",
+      "char_length_stats": {
+        "count": 211,
+        "min": 61,
+        "p10": 68.0,
+        "median": 85.0,
+        "p90": 121.0,
+        "max": 136
+      },
+      "structural_markers": [],
+      "train_exemplars": []
+    },
+    {
+      "role_signature": "L3|image-image-seedream-v5.5|in+_out+->(input)",
+      "stage_slot": "L3|rh-image|in+_out+->(input)",
+      "node_type": "image-image-seedream-v5.5",
+      "param_key": "prompt",
+      "char_length_stats": {
+        "count": 38,
+        "min": 66,
+        "p10": 71.9,
+        "median": 86.5,
+        "p90": 125.2,
+        "max": 133
+      },
+      "structural_markers": [],
+      "train_exemplars": []
+    },
+    {
+      "role_signature": "L3|start-video-alibaba-wan-3.0-image-to-video|in+_sink->(end)",
+      "stage_slot": "L3|rh-video|in+_sink->(end)",
+      "node_type": "start-video-alibaba-wan-3.0-image-to-video",
+      "param_key": "prompt",
+      "char_length_stats": {
+        "count": 41,
+        "min": 133,
+        "p10": 137.0,
+        "median": 141.0,
+        "p90": 150.0,
+        "max": 160
+      },
+      "structural_markers": [
+        {
+          "marker": "原声：",
+          "instance_rate": 1.0,
+          "workflow_rate": 1.0
+        }
+      ],
+      "train_exemplars": []
+    },
+    {
+      "role_signature": "L3|start-video-seedance-2.5-flash-token|in+_sink->(end)",
+      "stage_slot": "L3|rh-video|in+_sink->(end)",
+      "node_type": "start-video-seedance-2.5-flash-token",
+      "param_key": "prompt",
+      "char_length_stats": {
+        "count": 170,
+        "min": 130,
+        "p10": 138.0,
+        "median": 144.0,
+        "p90": 150.0,
+        "max": 163
+      },
+      "structural_markers": [
+        {
+          "marker": "原声：",
+          "instance_rate": 1.0,
+          "workflow_rate": 1.0
+        }
+      ],
+      "train_exemplars": []
+    },
+    {
+      "role_signature": "L4|start-video-alibaba-wan-3.0-image-to-video|in+_sink->(end)",
+      "stage_slot": "L4|rh-video|in+_sink->(end)",
+      "node_type": "start-video-alibaba-wan-3.0-image-to-video",
+      "param_key": "prompt",
+      "char_length_stats": {
+        "count": 11,
+        "min": 136,
+        "p10": 137.0,
+        "median": 144.0,
+        "p90": 150.0,
+        "max": 151
+      },
+      "structural_markers": [
+        {
+          "marker": "原声：",
+          "instance_rate": 1.0,
+          "workflow_rate": 1.0
+        }
+      ],
+      "train_exemplars": []
+    },
+    {
+      "role_signature": "L4|start-video-seedance-2.5-flash-token|in+_sink->(end)",
+      "stage_slot": "L4|rh-video|in+_sink->(end)",
+      "node_type": "start-video-seedance-2.5-flash-token",
+      "param_key": "prompt",
+      "char_length_stats": {
+        "count": 27,
+        "min": 135,
+        "p10": 137.0,
+        "median": 143.0,
+        "p90": 147.0,
+        "max": 151
+      },
+      "structural_markers": [
+        {
+          "marker": "原声：",
+          "instance_rate": 1.0,
+          "workflow_rate": 1.0
+        }
+      ],
+      "train_exemplars": []
+    }
+  ],
+  "nle_summary": {
+    "fps_values": [
+      30.0
+    ],
+    "speed_values": [
+      1.0
+    ],
+    "audio_gain_formulas": [
+      "min(-18.0 - integrated_lufs, -1.0 - true_peak_dbtp)"
+    ],
+    "total_frames_range": [
+      1095.0,
+      3312.0
+    ],
+    "shot_frames_range": [
+      54.0,
+      303.0
+    ]
+  }
+}
