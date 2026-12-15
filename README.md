@@ -58,50 +58,55 @@
 .venv/bin/python3 tools/runninghub/rh_tool.py generate budget --file workflow.json --max-points 4000
 ```
 
-## 🚀 其他电脑 Agent 一键安装与交互式创作引导提示词（直接复制给任意 Agent）
+## 🚀 其他电脑 Agent 一键安装与全流程创作提示词（直接复制给任意 Agent）
 
-将下方提示词完整复制发给任意电脑上的 AI Agent——Agent 会自动装好最新版 Skill 与依赖、引导登录你自己的 RunningHub 账号，**然后停下来一步步询问你想拍的角色、主题与出片方式，在每个关键节点让你把关确认**（绝不会擅自跑固定示例消耗积分）：
+将下方提示词完整复制发给任意电脑上的 AI Agent——Agent 会自动装好最新版 `maoziqi-aivideo-workflow` 与内置元技能 [maoziqi-rhtv-metaskill](skills/maoziqi-rhtv-metaskill/SKILL.md)、引导接入官方 `rhTV` MCP（或本地桥接 `maoziqi-rh`）并完成个人账号 OAuth 授权，**然后停下来一步步询问你想拍的角色、主题与预算档位，在每个关键节点让你把关确认**（绝不会擅自跑固定示例消耗积分）：
 
 ```text
-请帮我从 GitHub 一键安装最新版的 `maoziqi-aivideo-workflow` 技能，配好环境与 RunningHub 鉴权后，一步步引导我创作并生成猫子柒风格田园宠物 AI 视频（注意：不要擅自使用预设示例主题直接生成，请在环境就绪后向我提问确认创作方案）：
+请帮我从 GitHub 一键安装最新版的 `maoziqi-aivideo-workflow`（含内置五级 Meta-Prompt 元技能 `skills/maoziqi-rhtv-metaskill`），配置好 RunningHub `rhTV` MCP 与 Python 剪辑环境后，引导我完成猫子柒风格田园宠物 AI 视频的创作、线上画布创建、询价、出片与总装（注意：不要擅自使用预设示例主题直接消耗积分，请在环境就绪后向我提问确认创作方案）：
 
-### 第一步：自动下载/更新最新版 Skill 并完成本地自检
+### 第一步：下载/更新最新版 Skill 并完成本地自检
 1. 公开仓库地址：`https://github.com/Lvmonz/maoziqi-aivideo-workflow.git`（分支：`main`）。
-2. 将仓库克隆到通用技能目录 `~/.agents/skills/maoziqi-aivideo-workflow`（若已存在则执行 `git -C ~/.agents/skills/maoziqi-aivideo-workflow pull --ff-only origin main` 更新到最新版），并在本机已存在的 `~/.codex/skills`、`~/.claude/skills` 或 `~/.gemini/config/skills` 中创建同名软链接以便自动发现。
-3. 在 `~/.agents/skills/maoziqi-aivideo-workflow/.venv` 创建 Python 3.10+ 虚拟环境并执行 `pip install -r ~/.agents/skills/maoziqi-aivideo-workflow/requirements.txt`，检查本机 `ffmpeg` 是否可用。
-4. 运行 `~/.agents/skills/maoziqi-aivideo-workflow/.venv/bin/python3 -m unittest discover -s ~/.agents/skills/maoziqi-aivideo-workflow/tests -v` 确认单测全绿，随后完整阅读 `SKILL.md`、`references/maoziqi-style-bible.md`、`references/rhtv-oneclick-workflow-spec.md` 与 `references/runninghub-platform-tools.md`。
+2. 将仓库克隆到通用技能目录 `~/.agents/skills/maoziqi-aivideo-workflow`（若已存在则执行 `git -C ~/.agents/skills/maoziqi-aivideo-workflow pull --ff-only origin main` 更新到最新版），并在本机已存在的 `~/.codex/skills`、`~/.claude/skills` 或 `~/.gemini/config/skills` 中同步软链接 `maoziqi-aivideo-workflow` 与 `skills/maoziqi-rhtv-metaskill`。
+3. 在 `~/.agents/skills/maoziqi-aivideo-workflow/.venv` 创建 Python 3.10+ 虚拟环境并执行 `pip install -r ~/.agents/skills/maoziqi-aivideo-workflow/requirements.txt`，检查本机 `ffmpeg` 与 `ffprobe` 是否可用。
+4. 运行 `~/.agents/skills/maoziqi-aivideo-workflow/.venv/bin/python3 -m unittest discover -s ~/.agents/skills/maoziqi-aivideo-workflow/tests -v` 确认单测全绿，随后完整阅读 `SKILL.md`、`skills/maoziqi-rhtv-metaskill/SKILL.md`、`skills/maoziqi-rhtv-metaskill/references/meta_prompts.md`、`skills/maoziqi-rhtv-metaskill/references/rhtv-mcp-end-to-end.md` 与 `docs/rhtv-mcp-full-workflow-prompt.md`。
 
-### 第二步：检查并引导我完成 RunningHub 账号鉴权
-1. 运行 `~/.agents/skills/maoziqi-aivideo-workflow/.venv/bin/python3 ~/.agents/skills/maoziqi-aivideo-workflow/tools/runninghub/rh_tool.py auth status`。
-2. 若尚未登录（`not_logged_in`），协助我运行 `rh_tool.py auth login` 用我自己的账号完成浏览器 OAuth 2.1 PKCE 授权（无浏览器服务器加 `--manual`），登录完成后告诉我当前账户可用个人积分（`remainPoint`）。
+### 第二步：安装接入 `rhTV` MCP 并完成个人账号 OAuth 鉴权（0 积分）
+1. 优先接入官方远程 `rhTV` MCP（Streamable HTTP：`https://www.runninghub.cn/canvas-api/v1/mcp`，不覆盖现有其他 MCP）：
+   - Codex CLI：`codex mcp add rhTV --url https://www.runninghub.cn/canvas-api/v1/mcp` 后引导我 `codex mcp login rhTV`；
+   - Claude Code：`claude mcp add --transport http rhTV https://www.runninghub.cn/canvas-api/v1/mcp` 后引导我在会话中 `/mcp` 授权；
+   - Antigravity / Cursor：在客户端 `mcp_config.json` 中新增 `"rhTV": {"url": "https://www.runninghub.cn/canvas-api/v1/mcp"}` 并登录授权；
+   - 若本机需无头登录或偏好本地桥接，改用 `tools/runninghub/rh_tool.py auth login`（无头加 `--manual`）与 `auth setup-mcp --mode local`。
+2. 调用 `canvas_account`（或 `rh_tool.py auth status`）做零积分只读检查，确认账号权限就绪。
 
-### 第三步：停下来向我提问，一步步引导我确定本次创作内容
-在环境与鉴权就绪后，请先暂停执行生成命令，清晰引导我确认以下 3 项选择：
-1. **主角设定**：是用经典的「异瞳白猫 + 矮胖橘猫」默认搭档，还是由我上传自家宠物照片/描述性格外貌（或提供授权参考视频做逆向还原）？
-2. **今日主题与剧情**：我想拍什么田园美食、手作或日常趣事，还是希望按当季乡村生活随机构思一个新题材？
-3. **本次执行目标**：是先在本地生成并审看分镜方案，还是确认分镜后继续推送到 RunningHub 生成并下载合成最终视频？
+### 第三步：停下来向我提问，引导我确认本次创作方案
+环境与 `rhTV` MCP 就绪后，请先暂停运行任何生成任务，清晰引导我确认以下 3 项：
+1. **主角设定**：是用经典的「异瞳白猫（正对镜头左冰蓝右琥珀金）+ 矮胖橘猫」默认搭档，还是由我提供自家宠物照片/描述（或授权原片逆向）？
+2. **今日主题与结构规模**：我想拍什么主题/剧情（如 10 秒 3 镜或 30–60 秒 9–14 镜），以及期望总时长与积分预算区间？
+3. **画质与执行偏好**：是用高保真原档（`L1` 六宫格 `"4K"` + `2K` 首帧 + `Wan 3.0 1080P` / `Seedance 2.5 Flash 720p`）还是省积分档（`2K` 母板 + `1K` 首帧 + `480p/480P`）？
 
-### 第四步：按我的回答分关卡推进（每道关口由我确认）
-1. 30–60 秒新创先读 `skills/maoziqi-director-writer/SKILL.md`，将粗略想法扩成两种不同走向，保留我指定的角色、情绪和结局。推荐一版，按动作写导演稿，运行 `scripts/maoziqi_workflow_cli.py compile --director-plan director.json --out workflow.json`。若选择嵌套写作则改用 `generate --seconds N` 并传入本次剧情和角色。用 `review-cut` 分别复看画面、声音及全片，给我逐镜梗概、总时长和可调整的镜头。逆向按授权原片处理。
-   未指定时长时按 30 秒新创。默认省积分档，2K 定妆卡与母板、1K 首帧、480p 有声视频。只对我确认的关键镜头用 `--hq-shots`。先调用 rh_workflow_budget 或 rh_tool.py generate budget --file <workflow.json> 估算积分。分开报告视频、图片和未知费用，超预算时先给精简方案。
-2. **线上画布创建与零扣费询价**：我确认分镜后，调用 `tools/runninghub/rh_tool.py workflow create --file <workflow.json> --estimate` 创建四阶段线上画布，向我汇报 `canvasId` 与预估积分（如需微调用 `workflow update-node` 或 `workflow sync`）。
-3. **分阶段可控出片、下载与成片总装**：经我确认积分消耗后，按我的偏好「先跑 `stage1-3` 下载定妆卡与首帧图给我过目 → 满意后再跑 `stage4` 生成有声视频」或「一键跑 `--target all --wait --download-dir <dir>`」（锁定 `billingScope=personal` 仅扣个人积分），最后调用 `rh_tool.py assemble` 按 30fps 锁定帧表执行 `1.0x` 原速硬切与 `-18 LUFS` 响度标准化，交付最终 `1080x1920` 竖屏成片 MP4。
+### 第四步：按 `rhTV` MCP 全流程标准执行（每道关口由我确认）
+1. **五级 Meta-Prompt 生成与离线校验**：依据 `maoziqi-rhtv-metaskill/references/meta_prompts.md`（或导演稿 `compile --director-plan`）产出本地 `workflow.json`，运行 `validate_invariants.py` 校验通过后展示分镜梗概。
+2. **云端建图与全节点/全链询价（0 积分）**：使用新鲜 `UUIDv7` 调用 `canvas_create` + `canvas_project_use` + `canvas_model_get` + `canvas_graph_actions`（先 `preview: true` 后 `preview: false`，注意 `L1` 必须传大写 `"4K"`）搭建节点、连线与 `Stage 1–3` / `Stage 4` 分组；通过 `canvas_node_estimate` 与临时合组 `canvas_group_estimate`（随后恢复原 2 分组）核算出总积分并向我汇报确认。
+3. **分阶段个人积分出片与 `1.0x` 原速总装**：锁定 `billingScope={"type":"personal"}` 先跑 `Stage 1–3` 视觉锚点组并验收首帧，再跑 `Stage 4` 视频节点（遵循 `canvas_run_request_get` 幂等防重扣）；下载全部原生片段后按 `30 fps`、`1080×1920`、`1.0x` 原速硬切（接缝两侧各 8 ms 微淡化）+ `ebur128=peak=true` 单一固定线性增益 `min(-18.0 - I, -1.0 - TP)`（禁用 `alimiter`）输出最终 `.mp4` 与 `.otio`。
 ```
 
-> 配套的**后续一键更新提示词**与**安全卸载提示词**详见：[docs/one-click-agent-install-prompt.md](./docs/one-click-agent-install-prompt.md)。
+> 配套的**五级 Meta-Prompt 提示词与 rhTV MCP 全流程完整手册**见：[docs/rhtv-mcp-full-workflow-prompt.md](./docs/rhtv-mcp-full-workflow-prompt.md)；**更新与卸载提示词**详见：[docs/one-click-agent-install-prompt.md](./docs/one-click-agent-install-prompt.md)。
 
 ---
 
 ## 📂 目录导航与架构分层
 
-- **技能主入口**：[SKILL.md](./SKILL.md)
+- **技能主入口**：[SKILL.md](./SKILL.md) · [Meta-Prompt 元技能 `skills/maoziqi-rhtv-metaskill`](./skills/maoziqi-rhtv-metaskill/SKILL.md)
 - **核心创作层（RSI 独立演进，零平台接口耦合）**：
   - [references/maoziqi-style-bible.md](./references/maoziqi-style-bible.md) — 导演创作手册
   - [references/rhtv-oneclick-workflow-spec.md](./references/rhtv-oneclick-workflow-spec.md) — 四阶段拓扑与剪辑预算规范
+  - [skills/maoziqi-rhtv-metaskill/references/meta_prompts.md](./skills/maoziqi-rhtv-metaskill/references/meta_prompts.md) — 实证归纳五级 Meta-Prompt 模板库
   - [scripts/maoziqi_workflow_cli.py](./scripts/maoziqi_workflow_cli.py) — 生成、蓝图采样、按序复看与编译器
   - [scripts/pure_zero_validators.py](./scripts/pure_zero_validators.py) — 独立纯内生 `0→1` 双门禁校验器
   - [templates/corpus_statistical_priors.json](./templates/corpus_statistical_priors.json) — 纯数值节奏先验
 - **外部 RunningHub 平台工具层（解耦执行适配）**：
+  - [docs/rhtv-mcp-full-workflow-prompt.md](./docs/rhtv-mcp-full-workflow-prompt.md) — 五级 Meta-Prompt + 官方 `rhTV` MCP 安装、建图、询价、出片与总装全流程实战文档
   - [references/runninghub-platform-tools.md](./references/runninghub-platform-tools.md) — RunningHub 鉴权、画布增改、生成下载与成片总装手册
   - [tools/runninghub/rh_tool.py](./tools/runninghub/rh_tool.py) — CLI 主工具
   - [tools/runninghub/rh_mcp_server.py](./tools/runninghub/rh_mcp_server.py) — 本地 `stdio` MCP Server（暴露 12 个 `rh_*` 工具）
