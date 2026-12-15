@@ -1,73 +1,54 @@
 ---
 name: maoziqi-aivideo-workflow
 description: >-
-  将一句想法扩写为 30–60 秒原创剧本、镜头和原声设计，生成猫子柒风格田园宠物 AI 视频 RunningHub（rhTV）工作流，并提供解耦的 RunningHub 平台工具集完成鉴权、线上画布创建与修改、内容生成下载及 1.0x 原速总装成片。支持随机新创、选填宠物图片或角色设定和剧情、按授权原片逆向还原。
+  创作 30–60 秒宠物 AI 短片，支持猫子柒田园风、用户指定的场景和真实动物行为。新创自动按 Plan 收集需求，由 creator 与独立 judge 迭代三份剧本与角色照片，再交付分镜试读、RunningHub 工作流、积分估算和按授权分步出片。也支持已有工作流执行与授权原片逆向。
 ---
 
-# 猫子柒田园宠物视频工作流
+# 猫子柒宠物视频工作流
 
-收到新创点子，先调用内置的[导演与编剧子技能](skills/maoziqi-director-writer/SKILL.md)，从故事决定分镜和保留时长。已有工作流执行和授权逆向跳过这一步。读[导演手册](./references/maoziqi-style-bible.md)确定角色和拍法，再按[画布拓扑与剪辑预算](./references/rhtv-oneclick-workflow-spec.md)组织工作流。使用[本地生成与编译器](./scripts/maoziqi_workflow_cli.py)产出标准 `workflow.json`；当需要连接 RunningHub 平台执行线上鉴权、画布增改、生图生视频与下载成片时，调用物理隔离的[RunningHub 平台解耦工具集](./references/runninghub-platform-tools.md)（`tools/runninghub/rh_tool.py` 或本地 MCP 服务 `tools/runninghub/rh_mcp_server.py`），二者互不耦合。
+## 先识别任务
 
-## 默认先省积分
+- **全新创作、重新构思故事**，包括只给一句灵感、指定大纲或授权随机选题，先读并执行[四阶段 Plan 与评审规则](references/creation-plan.md)。自动启动计划，先补齐需求。主 Agent 负责调度和授权，另建独立的 `creator`、`judge`，按[导演与编剧子技能](skills/maoziqi-director-writer/SKILL.md)创作和审稿。不得自行补题、代评或先写一份工作流交差。
+- **接着上次做**，先找本项目的计划、已选版本、评审记录和实际已生成内容，从首个未完成项恢复。已确认的单镜修改只复查受影响内容。用户只要剧本或只做本地工作时，遵守交付范围，提前说明角色照的可用来源与授权限制。
+- **已有导演稿、分镜或工作流的编译、复核、试算、执行**，沿用用户给定材料，无需重写三案。只做所请求的环节，线上遵守同一套授权规则。
+- **授权逆向**，先用 `preanalyze-video` 分析切点、故事板与声学信息，再用 `reverse-video` 还原可见可闻的事实。去除品牌和水印信息，生成节点从文字起步。不得上传原片、衍生片段或音频。
+- 仅咨询、诊断或维护本 Skill 时不启动创作、鉴权、部署或生成。
 
-- 没指定时长的新点子先做 30 秒。用户指定了时长或已经有剪辑表时保留原长。先用当前宿主写导演稿，复核剧情后本地编译和试读，不为同一稿重复调用写作引擎。
-- 新编译默认 `--quality economy`。全片共用一张 2K 定妆卡，母板 2K，首帧 1K，Flash 与 Wan 均用 480p 并保留原声。成片仍按 1080×1920 导出，放大无法补回毛发、细爪等细节。如需个别镜头保真，建议 `--hq-shots 2 5`，用户明确选择全片原档才加 `--quality original`。两种可选参数不能同时使用。旧工作流和已建画布不会自动改档。
-- 单主体简单动作优先考虑 Wan，多主体相互遮挡或复杂移动优先考虑 Flash。用户指定的模型优先。用本次导演稿试算，检查 `unused_seconds`。优先合并能在同一构图读清的短插镜。不得擅改已确认的模型、剧情、剪辑表或首帧。
-- 展示总时长、请求时长、模型分配、源画质、视频积分和未报价项。严守原来的分镜和计费确认。优先用已加载的 `maoziqi-rh`，否则直接用本地 CLI 连接画布 MCP。不得因低清档不可用而自动升级到更贵的档位。
+## 新创的四个阶段
 
-## 交互式分步引导原则（面向真实用户）
+1. **需求收集**。能使用原生 Plan 模式时直接启用，否则在对话中显示并更新四步计划。只追问缺项和矛盾，信息不完整就停在第一步，不启动试写或生图。
+2. **三案创作与独立评审**。每案含独立完整剧本和该案的实际角色照。评委看稿、看图后分开打分，各 10 分。任一项低于 8 分，退回重做，不计轮。三案均满足两项各 ≥ 8 分，整组才计一个有效轮次。两项均严格超过 8 分且没有重大问题才可提前定稿，最多 5 个有效轮次。按[评审规则](references/creation-plan.md)记录证据与修改建议，三案评审结束后交用户选定。付费试照及每次重拍都要事先询价并取得单次授权。
+3. **选案、分镜试读、workflow 与成本**。只对用户选定的版本编写导演稿，本地编译、试读、复核和试算。给出可查看的文件，等待用户确认分镜、费用和是否上云。
+4. **用户指引下的画布与出片**。优先用 `maoziqi-rh` 做鉴权、建画布及询价，先核实实际报价和已有产物。每个付费环节单独确认，验收图片再申请有声视频，最后按要求下载和总装。不得把选案、预算、建画布或通过评审当作扣费授权。
 
-当用户首次安装或直接唤起本技能但未一次性明确全部参数时，**严禁擅自写死示例主题直接开跑**，必须按以下关卡分步引导用户决策：
-1. 仅做本地创作、复核或预算试算时无需登录。需要上线时，**先备妥环境与鉴权**：确认本地依赖已就绪，调用 `rh_tool.py auth status` 检查 RunningHub 登录状态；若未登录，先协助用户用自己的账号完成 `auth login` 并告知当前个人积分余额。
-2. **询问创作定制项（未指定时先问清，不替用户擅自拍板）**：
-   - **创作模式与主角**：① 默认「异瞳白猫 + 矮胖橘猫」双猫搭档；② 上传自有宠物实拍图（`--pet-image`）及文字性格外貌设定（`--pet-desc`）；③ 提供授权原片进行逆向还原（`reverse-video`）。
-   - **今日主题与剧情**：由用户输入想拍的田园美食/手作/日常主题或指定情节结局，或由用户明确选择“随机抽一个当季新题材”。
-3. **分镜预演确认后再上云**：本地生成并 `review-cut` 自检通过后，先向用户展示简明分镜梗概与总时长；用户要求修改某镜时先在本地改稿重编译，满意后再推送线上。
-   - 本地复核时，优先用 `rh_workflow_budget` 或 `rh_tool.py generate budget --file <workflow.json>` 报告生成秒数、保留秒数与积分试算。用户有预算时传 `--max-points`，图片费用未知时明确单列。若超预算，先列出可精简的镜头和分辨率对比供选择。试算不会改稿、约束远端扣费或授权执行。
-4. **先零扣费建画布与询价，再分阶段出片**：先调用 `rh_tool.py workflow create --estimate` 新建线上画布并汇报 `canvasId` 与预估消耗积分；获得用户明确确认后，优先推荐「先跑 `stage1-3` 验收定妆卡与首帧图 → 满意后再跑 `stage4` 生成有声视频」（或按用户意愿一键跑 `all`），最后下载并 `assemble` 合成成片 MP4。
+## 导演稿与本地试读
 
-通过本地 MCP 或 CLI 操作画布。远端报价只覆盖部分节点时单列未报价项，勿把未报价当作免费。若分组已经有成品，先核对复用范围，再对缺失节点逐个询价。提交状态不明时先核查原任务，避免重复扣费。
+- 只读本次需求、本项目本轮材料与通用规范。根据[导演手册](references/maoziqi-style-bible.md)和[画布拓扑与剪辑预算](references/rhtv-oneclick-workflow-spec.md)安排表演及共同参照、母板起点、首帧取景与视频声画。用户指定的场地、动作、声音和真实感优先。先排事件，再分配时长与格位。
+- 只把选中稿交给[本地编译器](scripts/maoziqi_workflow_cli.py)的 `compile --director-plan`。已有导演稿直接改稿重编，不要再次调用写作引擎。涉及用户自有宠物图时按子技能保持本地绑定。角色评审记录、授权信息和外部作品不能进入生成节点。
+- 先用 `review-cut --view picture` 看动作，再用 `--view sound` 听读声音设计。揭示前用 `--through N` 隐藏后续，必要时 `--span FIRST LAST` 查相邻段落。核对即时导火索、动作起点与支撑、机位遮挡、道具去向、空间与声景连续性、延时边界，最后不加范围参数通看全片。自动校验只覆盖工程约束。预演是文字，实际图像和原速视频要另外验收。
+- 低层 `generate` 仅在用户指定嵌套引擎且同意其额度消耗时使用，不能代替三案评审或覆盖已选稿。引擎的结构返修（含首稿至多四稿）与五轮创意评审独立。仅用户指定旧版随机节奏时才读[数值先验](templates/corpus_statistical_priors.json)，用 `generate --sample-rhythm` 或 `sample-blueprint` 加 `compile --genome`，说明无法保证目标秒数。不得借此自动随机选题。已有工作流盲评可用 `anonymize` 编号并去除来源。
 
-## 选择任务
+## 省积分与操作边界
 
-- **30–60 秒新创或改戏**优先按[导演与编剧](skills/maoziqi-director-writer/SKILL.md)推演两种走向，选一版写本地导演稿，运行 `compile --director-plan`。无需另调写作模型。如果使用嵌套引擎，传 `generate --seconds N` 让编剧按目标时长写导演稿。分镜审看时说明推荐理由和替代结尾。已明确的角色、剧情、情绪、结局优先。无明确角色时沿用默认搭档。只需要剧本时不编译或上线。
-- **沿用旧版随机节奏**时用 `generate --sample-rhythm` 或 `sample-blueprint` 加 `compile --genome`。这条路径从数值先验取帧表，不能保证目标秒数。随机题材仍需用户明确选择。
-- **逆向**用 `reverse-video`。先用 `preanalyze-video` 的本地探针分析切点、故事板和声学信息，再结合授权原片还原可见可闻的事实。去除品牌和水印信息，生成节点从文字起步。新创的剧情判断不改写原片。
-- **已有分镜**用 `compile` 编译 `genome`，即包含四层提示词和工程字段的分镜数据。`anonymize` 将工作流副本统一编号、移除来源信息。盲评只向评委提供匿名材料。
-- **线上 RunningHub 鉴权、画布创建修改与出片下载**用外部解耦模块 `tools/runninghub/rh_tool.py`（详见[RunningHub 平台工具手册](./references/runninghub-platform-tools.md)）。
+- 新创默认 30 秒，已有时长和剪辑表优先。默认 `--quality economy`，全片共用一张 2K 定妆卡，母板 2K，首帧 1K，简单动作优先 Wan，多主体复杂互动优先 Flash，均用 480p 并保留原声。成片 1080×1920，放大不能恢复细节。只有用户明确选择才用 `--hq-shots` 局部升档或 `--quality original` 全片升档，二者互斥。低清档不可用时不自动加价。
+- 先看 `unused_seconds`，合并同构图能读清的短插镜。试算报告保留时长、请求时长、分镜模型、源画质、视频小计、图片与其他已付费用、未报价项和剩余预算。价格未知不计为免费。已确认的模型、剧情、剪辑表与首帧有变化，先更新受影响项并重新确认。
+- 本地编译、试读、试算无需登录。用户要求逐次确认时，即便操作免费也先确认。按[平台工具手册](references/runninghub-platform-tools.md)优先调用已加载的 `maoziqi-rh`，缺少相应能力时用本地 `tools/runninghub/rh_mcp_server.py` 或 `rh_tool.py` 连接画布 MCP。核对是个人积分账户，禁止用现金或企业共享密钥接口替代。线上每个目标按[阶段四](references/creation-plan.md#阶段四)执行，显式指定范围，不省略目标或串跑。
+- 仅在用户明确提供并授权上传自有宠物图后，才可启用 `--allow-custom-pet-upload`。外部原片、参考素材、预审生成照都不得自行上传。任何提交状态不明时查原任务，避免重复扣费。
 
-## 新创与复核
+## 本地命令
 
-1. **只读本次任务与通用规范。** 只有旧版随机节奏从[数值先验](./templates/corpus_statistical_priors.json)读取帧表和模型数。没有可用数据时报告缺口，不回读单部作品。创作者不读取原作分镜、考场、历史差异或评语。`--engine auto` 自动检测可用引擎（`codex` → `agy` → `claude`）。`generate` 在输出旁写入 `*.creator_run.json`，记录请求的引擎、每稿实际返回的引擎与回退、手册和规范指纹。该记录不进入匿名副本。
-2. **先排事件，再对时长和格位。** 从各自的打算推到行动改变的地方。优先为观众需要辨认的变化留时间，再安排能并行的动作和可省去的步骤。
-3. **一次交付四层。** 按拓扑规范分配共同参照、母板起点、首帧取景与视频声画。`_validate_corpus_prose_parity` 检查工程约束。返修沿用锁定表，联动核对相关层，含首稿最多四稿。
-4. **按初看顺序复核。** `review-cut --through N` 只展示开头至第 N 镜的保留时长、所连首帧、动作与声音，`--span FIRST LAST` 顺看相邻段落的变化，可配合 `--view picture` 或 `--view sound` 单独核对画面与声音。重点检查空间和声景是否随故事需要变化、每次争抢制止前是否有可见的即时导火索而非为凑残缺道具硬切入拔河僵持、摄影机高度下前景台面是否遮挡低处支点或与邻接灶墙干涉、重物与圆物搬移是否符合短力臂嘴爪协同且无多截悬空对夹粘连风险、同场相近机位是否跳接了手中工具、纯延时是否仅用于跨昼夜晾晒发酵沉淀。最后不加范围选项通看全片。
-5. **核对交付状态。** 预演只检查文字设计，自查留在工作流之外。改稿后重新编译复看。出图后沿实际输入核对关键特征，出片后按目标画幅和原速验收运动、声音和接缝。
+在 Skill 目录使用安装有 `numpy`、`opencv-python`（或 headless 版）和 `httpx` 的 Python 环境，总装另需 `ffmpeg`。根据已确认的选案和参数设定路径及整秒时长。
 
-## 命令
-
-在本 Skill 目录使用安装了 `numpy`、`opencv-python`（或 `opencv-python-headless`）与 `httpx` 的 Python 环境（剪辑总装另需 `ffmpeg`）。
-
-```bash
-# 一、核心创作与本地编译（与平台执行层解耦）
+```sh
 CLI=./scripts/maoziqi_workflow_cli.py
-# 目标为整秒时传 --seconds，未指定则省略该参数
-python3 "$CLI" compile --director-plan "$PLAN" --seconds "$DURATION" --out "$WORKFLOW"
+python3 "$CLI" compile --director-plan "$PLAN" --seconds "$DURATION" --quality economy --out "$WORKFLOW"
+python3 "$CLI" review-cut --workflow "$WORKFLOW" --view picture
+python3 "$CLI" review-cut --workflow "$WORKFLOW" --view sound
 python3 "$CLI" review-cut --workflow "$WORKFLOW" --html "$PREVIEW"
 ```
 
-按服务阶段选择下列单条命令。线上操作分别遵守分镜和扣费确认要求。
+优先使用 `rh_workflow_budget`。仅在走本地命令后备路径且有明确剩余积分上限时执行下行，无上限则省略 `--max-points`。
 
-```bash
-RH=./tools/runninghub/rh_tool.py
-python3 "$RH" auth status                                                      # 零消耗检查 OAuth / API Key 与积分余额
-python3 "$RH" auth login                                                       # 浏览器 OAuth 2.1 PKCE 授权（无桌面加 --manual）
-python3 "$RH" workflow create --file "$WORKFLOW" --estimate                    # 新建线上四阶段画布并做零消耗积分预估
-python3 "$RH" workflow update-node --canvas "$CANVAS_ID" --node "$NODE_NAME" --prompt "$NEW_PROMPT"
-python3 "$RH" workflow sync --canvas "$CANVAS_ID" --file "$WORKFLOW"           # 本地改稿重编译后批量同步至线上画布
-python3 "$RH" generate run --canvas "$CANVAS_ID" --target all --wait --download-dir "$OUT_DIR"
-python3 "$RH" download --canvas "$CANVAS_ID" --out-dir "$OUT_DIR"              # 单独下载线上已生成的全部图片与分镜视频
-python3 "$RH" assemble --workflow "$WORKFLOW" --clips-dir "$OUT_DIR/raw_clips" --out "$FINAL_MP4"
+```sh
+python3 tools/runninghub/rh_tool.py generate budget --file "$WORKFLOW" --max-points "$REMAINING"
 ```
-
-线上创建与预估不消耗积分；`generate run` 实际触发生成会按 `billingScope=personal` 扣减个人积分 `remainPoint`（现金钱包 `remainMoney` 保持零消耗），触发付费生成前须确认积分预估并获得用户授权。

@@ -5,6 +5,7 @@
 | 路径 | 所属分层 | 用途 | 运行必需性 |
 | :--- | :--- | :--- | :--- |
 | `SKILL.md` | 统一入口 | Agent 技能自动发现与工作流路由入口 | 必需 |
+| [`references/creation-plan.md`](../references/creation-plan.md) | 宿主调度 | 需求收集、三案独立评审、选案与成本、画布及出片授权 | 新创 |
 | `references/maoziqi-style-bible.md` | 核心创作层（RSI） | 猫子柒风格田园宠物短片导演手册 | 必需 |
 | `references/rhtv-oneclick-workflow-spec.md` | 核心创作层（RSI） | 四阶段纯内生 `0→1` 画布拓扑与剪辑预算规范 | 必需 |
 | `skills/maoziqi-director-writer/` | 核心创作层 | 子技能、故事推演、导演稿格式 | 新创 |
