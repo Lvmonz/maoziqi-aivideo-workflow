@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_rh_tools import ROOT, _make_sample_workflow  # noqa: E402
+from test_rh_tools import ROOT, _make_sample_workflow, mcli  # noqa: E402
 from tools.runninghub import rh_mcp_server, rh_tool
 from tools.runninghub.rh_budget import workflow_budget
 
@@ -18,7 +18,8 @@ class BudgetTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.path = Path(folder.name) / "workflow.json"
-        self.doc = _make_sample_workflow()
+        wf = _make_sample_workflow()
+        self.doc = mcli.compile_rhtv_workflow(wf["genome"], wf["name"], quality="original")
         self.doc["nodes"].reverse()
         self.path.write_text(json.dumps(self.doc), encoding="utf-8")
 
@@ -45,10 +46,53 @@ class BudgetTests(unittest.TestCase):
         self.assertEqual([r["points"] for r in out["shots"]], [873, 168, 873])
         self.assertEqual(out["total_points"], 1914)
 
+    def test_wan_480p_never_uses_the_1080p_rate(self):
+        wf = _make_sample_workflow()
+        self.path.write_text(json.dumps(wf), encoding="utf-8")
+        out = workflow_budget(self.path, image_points=20, max_points=468, wan_per_second=5, wan_480p_per_second=None)
+        self.assertEqual([r["points"] for r in out["shots"]], [224, None, 224])
+        self.assertIsNone(out["shots"][1]["original_points"])
+        self.assertIsNone(out["video_points"])
+        self.assertIsNone(out["total_points"])
+        self.assertEqual(out["known_video_points"], 448)
+        self.assertEqual(out["unknown_video_shots"], [2])
+        self.assertEqual(out["budget_status"], "video_cost_unknown")
+        self.assertIn("--wan-480p-per-second", out["notice"])
+        self.assertEqual(out["unused_seconds"], 3)
+        reference = workflow_budget(self.path, wan_per_second=5)
+        self.assertEqual([r["points"] for r in reference["shots"]], [224, 84, 224])
+        self.assertEqual(reference["video_points"], 532)
+        self.assertIsNone(reference["total_points"])
+        self.assertEqual(workflow_budget(self.path, image_points=20, max_points=467, wan_480p_per_second=None)["budget_status"], "over_budget")
+        self.assertEqual(workflow_budget(self.path, max_points=447, wan_480p_per_second=None)["budget_status"], "over_budget")
+        subset = workflow_budget(self.path, shots=[1], image_points=0, max_points=224)
+        self.assertEqual(subset["unknown_video_shots"], [])
+        self.assertEqual(subset["total_points"], 224)
+        self.assertEqual(subset["budget_status"], "within_estimate")
+
+    def test_separate_wan_rates_and_flash_savings(self):
+        genome = self.doc["genome"]
+        genome["genes"]["shots"]["shot_03"]["preferred_model"] = "wan3"
+        wf = mcli.compile_rhtv_workflow(genome, self.doc["name"], hq_shots=[1, 2])
+        self.path.write_text(json.dumps(wf), encoding="utf-8")
+        out = workflow_budget(self.path, flash_480p=[1], wan_per_second=50, wan_480p_per_second=None)
+        self.assertEqual(out["unknown_video_shots"], [3])
+        self.assertEqual(out["known_video_points"], 424)
+        self.assertEqual(out["resolution_savings"], 278)
+        self.assertEqual(out["budget_status"], "not_set")
+        priced = workflow_budget(self.path, flash_480p=[1], wan_per_second=50, wan_480p_per_second=15, image_points=0)
+        self.assertEqual([r["points"] for r in priced["shots"]], [224, 200, 60])
+        self.assertEqual(priced["total_points"], 484)
+        self.assertEqual(priced["resolution_savings"], 278)
+        with self.assertRaises(ValueError):
+            workflow_budget(self.path, flash_480p=[3])
+
     def test_invalid_options(self):
         for options in ({"shots": []}, {"shots": [0]}, {"shots": [3, 3]}, {"shots": [False]},
                         {"shots": [1], "flash_480p": [3]}, {"flash_480p": [2]}, {"image_points": -1},
-                        {"max_points": True}, {"flash_per_million": 0}, {"wan_per_second": -1}):
+                        {"max_points": True}, {"flash_per_million": 0}, {"wan_per_second": -1},
+                        {"wan_480p_per_second": 0}, {"wan_480p_per_second": -1},
+                        {"wan_480p_per_second": True}, {"wan_480p_per_second": 0.5}):
             with self.subTest(options=options), self.assertRaises(ValueError):
                 workflow_budget(self.path, **options)
 
@@ -77,6 +121,23 @@ class BudgetTests(unittest.TestCase):
         bad = subprocess.run(cli + ["--max-points", "-5"], capture_output=True, text=True)
         self.assertNotEqual(bad.returncode, 0)
         self.assertEqual(json.loads(bad.stderr)["error_code"], "INVALID_BUDGET")
+
+    def test_cli_and_mcp_wan_480p_quote(self):
+        self.path.write_text(json.dumps(_make_sample_workflow()), encoding="utf-8")
+        tool = next(d for d in rh_mcp_server.TOOLS if d["name"] == "rh_workflow_budget")
+        self.assertIn("wan_480p_per_second", tool["inputSchema"]["properties"])
+        for rate in (None, 15):
+            cli = [sys.executable, str(ROOT / "tools/runninghub/rh_tool.py"), "generate", "budget",
+                   "--file", str(self.path), "--shots", "2"]
+            args = {"workflow_file": str(self.path), "shots": [2]}
+            if rate is not None:
+                cli += ["--wan-480p-per-second", str(rate)]
+                args["wan_480p_per_second"] = rate
+            with self.subTest(rate=rate):
+                result = rh_mcp_server._dispatch("rh_workflow_budget", args)
+                run = subprocess.run(cli, capture_output=True, text=True, check=True)
+                self.assertEqual(json.loads(run.stdout), result)
+                self.assertEqual(result["video_points"], 84 if rate is None else 60)
 
 
 class SetupTests(unittest.TestCase):

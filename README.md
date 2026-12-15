@@ -1,7 +1,7 @@
 # 猫子柒风格田园宠物 AI 视频工作流 Skill（`maoziqi-aivideo-workflow`）
 
 从一句想法开始，先写 30–60 秒短片，再生成**猫子柒风格田园宠物 AI 视频 RunningHub（rhTV）四阶段纯内生 `0→1` 工作流**，并附带**与核心创作规则完全解耦的 RunningHub 平台工具集**，支持跨设备 AI Agent（Claude Code、Codex CLI、Antigravity、Cursor、Windsurf、OpenClaw 等）全链路完成：
-1. **核心导演创作与编译**（`SKILL.md` / `references/` / `scripts/`）：按猫子柒实拍短片美学与动物生物力学规律，生成「`01` 实景全资产定妆卡 → `02` 4K 六宫格分镜母板 → `03` 跨板双输入 2K 竖幅首帧 → `04` `Seedance 2.5 Flash 720p` + `Alibaba Wan 3.0 1080P` 异构原生有声视频」四阶段工作流 JSON，支持默认双猫、自定义宠物实拍图/文字设定、指定剧情或按授权原片逆向还原。
+1. **核心导演创作与编译**（`SKILL.md` / `references/` / `scripts/`）：按猫子柒实拍短片美学与动物生物力学规律，生成「`01` 实景全资产定妆卡 → `02` 2K 六宫格分镜母板 → `03` 跨板双输入 1K 竖幅首帧 → `04` `Seedance 2.5 Flash 480p` + `Alibaba Wan 3.0 480P` 异构原生有声视频」四阶段工作流 JSON，支持默认双猫、自定义宠物实拍图/文字设定、指定剧情或按授权原片逆向还原。
 2. **解耦 RunningHub 外部平台工具集**（`tools/runninghub/`）：与核心创作 Skill 的 RSI 迭代物理隔离，独立提供：
    - **RH 鉴权**（`auth`）：标准 RFC 7591 + OAuth 2.1 PKCE（`S256`）浏览器/无头登录、自动续期、个人积分核验、一键注册 Agent MCP；
    - **基于 RH 创建和修改 Workflow**（`workflow`）：一键在线上创建完整四阶段画布、列出/查看/导出画布、单节点改提示词或模型参数、增删连线、本地重编译后批量同步至线上画布；
@@ -23,7 +23,27 @@
 
 打开 `preview.html` 可按保留时长逐镜试读文字，切换画面和声音描述。配合 `--through` 或 `--span` 时，只导出选中的片段。页面可离线打开，未生成图片或音视频。
 
-也可选用嵌套写作引擎，运行 `generate --seconds 45 --plot "$PLOT" --pet-desc "$CAST" --out workflow.json`。时长可设为 30–60 的整数秒。该路径使用写作引擎额度，额外保存 `workflow.director.json`。不指定秒数时沿用原有采样方式。授权原片逆向不改写剧情。
+也可选用嵌套写作引擎，运行 `generate --seconds 45 --plot "$PLOT" --pet-desc "$CAST" --out workflow.json`。时长可设为 30–60 的整数秒。该路径使用写作引擎额度，额外保存 `workflow.director.json`。命令行不指定秒数时默认 30 秒。要沿用旧版随机帧表，单独传 `--sample-rhythm`。授权原片逆向不改写剧情。
+
+## 画质与积分
+
+`compile`、`generate`、`reverse-video` 默认用省积分档。三种方式都保留原声、模型分工、已有镜头时长及 30 fps 原速剪辑。升档前单独编译副本，对比积分后再选。
+
+| 设置 | 共同定妆卡 | 六宫格母板 | 逐镜首帧 | Flash / Wan |
+| --- | --- | --- | --- | --- |
+| 默认 `--quality economy` | 2K | 2K | 1K | 480p / 480P |
+| `--hq-shots 2 5` | 2K | 2K | 仅第 2、5 镜为 2K | 仅所选镜恢复 720p / 1080P |
+| `--quality original` | 2K | 4K | 2K | 720p / 1080P |
+
+```sh
+.venv/bin/python3 scripts/maoziqi_workflow_cli.py compile --director-plan director.json --out economy.json
+.venv/bin/python3 tools/runninghub/rh_tool.py generate budget --file economy.json
+# 假设导演稿至少五镜，只提高第 2 和第 5 镜的首帧与视频画质
+.venv/bin/python3 scripts/maoziqi_workflow_cli.py compile --director-plan director.json --hq-shots 2 5 --out selective.json
+.venv/bin/python3 tools/runninghub/rh_tool.py generate budget --file selective.json
+```
+
+最终竖屏仍按 1080×1920 导出。低分辨率片段会放大，毛发、脚爪与远景细节可能模糊。先验收首帧，避免整片付费后才发现关键动作读不清。已编译文件、已创建画布不会跟着 Git 更新。线上修改前核对绑定、已有产物与新报价，避免重跑已完成镜头。
 
 ## 开发与维护入口
 
@@ -63,7 +83,7 @@
 
 ### 第四步：按我的回答分关卡推进（每道关口由我确认）
 1. 30–60 秒新创先读 `skills/maoziqi-director-writer/SKILL.md`，将粗略想法扩成两种不同走向，保留我指定的角色、情绪和结局。推荐一版，按动作写导演稿，运行 `scripts/maoziqi_workflow_cli.py compile --director-plan director.json --out workflow.json`。若选择嵌套写作则改用 `generate --seconds N` 并传入本次剧情和角色。用 `review-cut` 分别复看画面、声音及全片，给我逐镜梗概、总时长和可调整的镜头。逆向按授权原片处理。
-   本地复核时先调用 rh_workflow_budget 或 rh_tool.py generate budget --file <workflow.json> 估算积分。分开报告视频、图片和未知费用，超预算时先给精简方案。
+   未指定时长时按 30 秒新创。默认省积分档，2K 定妆卡与母板、1K 首帧、480p 有声视频。只对我确认的关键镜头用 `--hq-shots`。先调用 rh_workflow_budget 或 rh_tool.py generate budget --file <workflow.json> 估算积分。分开报告视频、图片和未知费用，超预算时先给精简方案。
 2. **线上画布创建与零扣费询价**：我确认分镜后，调用 `tools/runninghub/rh_tool.py workflow create --file <workflow.json> --estimate` 创建四阶段线上画布，向我汇报 `canvasId` 与预估积分（如需微调用 `workflow update-node` 或 `workflow sync`）。
 3. **分阶段可控出片、下载与成片总装**：经我确认积分消耗后，按我的偏好「先跑 `stage1-3` 下载定妆卡与首帧图给我过目 → 满意后再跑 `stage4` 生成有声视频」或「一键跑 `--target all --wait --download-dir <dir>`」（锁定 `billingScope=personal` 仅扣个人积分），最后调用 `rh_tool.py assemble` 按 30fps 锁定帧表执行 `1.0x` 原速硬切与 `-18 LUFS` 响度标准化，交付最终 `1080x1920` 竖屏成片 MP4。
 ```

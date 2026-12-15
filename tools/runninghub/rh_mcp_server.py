@@ -16,7 +16,7 @@ SKILL_ROOT = Path(__file__).resolve().parents[2]
 if str(SKILL_ROOT) not in sys.path:
     sys.path.insert(0, str(SKILL_ROOT))
 
-from tools.runninghub.rh_budget import FLASH_RATE, WAN_RATE, workflow_budget
+from tools.runninghub.rh_budget import FLASH_RATE, WAN_480P_RATE, WAN_RATE, workflow_budget
 from tools.runninghub.rh_client import RhPlatformError, mask_secret  # noqa: E402
 from tools.runninghub.rh_tool import (  # noqa: E402
     assemble_final_mp4,
@@ -140,7 +140,10 @@ TOOLS: list[dict[str, Any]] = [
                 "image_points": {"type": "integer", "minimum": 0, "description": "计入本次预算的图片总积分，未知时省略"},
                 "max_points": {"type": "integer", "minimum": 0},
                 "flash_per_million": {"type": "integer", "minimum": 1, "default": FLASH_RATE},
-                "wan_per_second": {"type": "integer", "minimum": 1, "default": WAN_RATE},
+                "wan_per_second": {"type": "integer", "minimum": 1, "default": WAN_RATE,
+                                   "description": "仅用于 Wan 3.0 1080P 的每秒积分"},
+                "wan_480p_per_second": {"type": "integer", "minimum": 1, "default": WAN_480P_RATE,
+                                        "description": "Wan 3.0 480P 每秒参考积分，按本次报价覆盖"},
             },
             "additionalProperties": False,
         },

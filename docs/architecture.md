@@ -35,5 +35,5 @@ flowchart LR
 ## 解耦设计收益
 
 1. 创作手册、导演子技能和编译器独立演进。平台工具只读编译后的工作流。导演稿中的创作意图和切点说明仅保存在本地。
-2. 宿主可直接按故事排演动作、撰写导演稿并运行 `compile --director-plan`。嵌套写作引擎通过 `generate --seconds N` 使用同一套创作规范和转换器。原有随机帧表仍可通过 `sample-blueprint` 或不带时长的 `generate` 使用。
+2. 宿主可直接按故事排演动作、撰写导演稿并运行 `compile --director-plan`。嵌套写作引擎通过 `generate --seconds N` 使用同一套创作规范和转换器。原有随机帧表仍可通过 `sample-blueprint` 或`generate --sample-rhythm` 使用。
 3. 平台操作可用 `tools/runninghub/rh_tool.py` 或 `tools/runninghub/rh_mcp_server.py`。两者都能离线读取工作流试算视频费用。

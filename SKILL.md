@@ -8,6 +8,13 @@ description: >-
 
 收到新创点子，先调用内置的[导演与编剧子技能](skills/maoziqi-director-writer/SKILL.md)，从故事决定分镜和保留时长。已有工作流执行和授权逆向跳过这一步。读[导演手册](./references/maoziqi-style-bible.md)确定角色和拍法，再按[画布拓扑与剪辑预算](./references/rhtv-oneclick-workflow-spec.md)组织工作流。使用[本地生成与编译器](./scripts/maoziqi_workflow_cli.py)产出标准 `workflow.json`；当需要连接 RunningHub 平台执行线上鉴权、画布增改、生图生视频与下载成片时，调用物理隔离的[RunningHub 平台解耦工具集](./references/runninghub-platform-tools.md)（`tools/runninghub/rh_tool.py` 或本地 MCP 服务 `tools/runninghub/rh_mcp_server.py`），二者互不耦合。
 
+## 默认先省积分
+
+- 没指定时长的新点子先做 30 秒。用户指定了时长或已经有剪辑表时保留原长。先用当前宿主写导演稿，复核剧情后本地编译和试读，不为同一稿重复调用写作引擎。
+- 新编译默认 `--quality economy`。全片共用一张 2K 定妆卡，母板 2K，首帧 1K，Flash 与 Wan 均用 480p 并保留原声。成片仍按 1080×1920 导出，放大无法补回毛发、细爪等细节。如需个别镜头保真，建议 `--hq-shots 2 5`，用户明确选择全片原档才加 `--quality original`。两种可选参数不能同时使用。旧工作流和已建画布不会自动改档。
+- 单主体简单动作优先考虑 Wan，多主体相互遮挡或复杂移动优先考虑 Flash。用户指定的模型优先。用本次导演稿试算，检查 `unused_seconds`。优先合并能在同一构图读清的短插镜。不得擅改已确认的模型、剧情、剪辑表或首帧。
+- 展示总时长、请求时长、模型分配、源画质、视频积分和未报价项。严守原来的分镜和计费确认。优先用已加载的 `maoziqi-rh`，否则直接用本地 CLI 连接画布 MCP。不得因低清档不可用而自动升级到更贵的档位。
+
 ## 交互式分步引导原则（面向真实用户）
 
 当用户首次安装或直接唤起本技能但未一次性明确全部参数时，**严禁擅自写死示例主题直接开跑**，必须按以下关卡分步引导用户决策：
@@ -24,7 +31,7 @@ description: >-
 ## 选择任务
 
 - **30–60 秒新创或改戏**优先按[导演与编剧](skills/maoziqi-director-writer/SKILL.md)推演两种走向，选一版写本地导演稿，运行 `compile --director-plan`。无需另调写作模型。如果使用嵌套引擎，传 `generate --seconds N` 让编剧按目标时长写导演稿。分镜审看时说明推荐理由和替代结尾。已明确的角色、剧情、情绪、结局优先。无明确角色时沿用默认搭档。只需要剧本时不编译或上线。
-- **沿用旧版随机节奏**时用不带 `--seconds` 的 `generate` 或 `sample-blueprint` 加 `compile --genome`。这条路径从数值先验取帧表，不能保证目标秒数。随机题材仍需用户明确选择。
+- **沿用旧版随机节奏**时用 `generate --sample-rhythm` 或 `sample-blueprint` 加 `compile --genome`。这条路径从数值先验取帧表，不能保证目标秒数。随机题材仍需用户明确选择。
 - **逆向**用 `reverse-video`。先用 `preanalyze-video` 的本地探针分析切点、故事板和声学信息，再结合授权原片还原可见可闻的事实。去除品牌和水印信息，生成节点从文字起步。新创的剧情判断不改写原片。
 - **已有分镜**用 `compile` 编译 `genome`，即包含四层提示词和工程字段的分镜数据。`anonymize` 将工作流副本统一编号、移除来源信息。盲评只向评委提供匿名材料。
 - **线上 RunningHub 鉴权、画布创建修改与出片下载**用外部解耦模块 `tools/runninghub/rh_tool.py`（详见[RunningHub 平台工具手册](./references/runninghub-platform-tools.md)）。

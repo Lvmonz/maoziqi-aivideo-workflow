@@ -39,17 +39,20 @@ python3 "$RH" auth setup-mcp --client codex --mode local
 ```bash
 # 全片只估视频。图片费用未知时，total_points 为 null
 python3 "$RH" generate budget --file workflow.json --max-points 4000
-# 假定第 3、4 镜是 Flash，试算这两镜降至 480p，图片已全部复用
+# 对于旧档或局部升档项目，假定第 3、4 镜是 720p Flash，试算这两镜降至 480p，图片已全部复用
 python3 "$RH" generate budget --file workflow.json --shots 1 2 3 4 --flash-480p 3 4 --image-points 0 --max-points 4000
 ```
 
-- 每个选中的视频节点按一次计。默认使用示例费率，Wan 3.0 竖屏 1080p 每秒 84 分，Flash 竖屏每百万 Token 5,750 分。分别用 `--wan-per-second` 和 `--flash-per-million` 覆盖为个人空间的当前费率。
+- 每个选中的视频节点按一次计。参考 [Wan 图生视频价格](https://www.runninghub.cn/call-api/api-detail/2133100000000700018)和 [Flash 图生视频价格](https://www.runninghub.cn/call-api/api-detail/2134110200000200016)，沿用个人积分样本的比例折算。Wan 3.0 的 480P 和 1080P 分别按每秒 21 和 84 分试算，可用 `--wan-480p-per-second`、`--wan-per-second` 独立覆盖。Flash 每百万输出 Token 按 5,750 分试算，可用 `--flash-per-million` 覆盖。公开 API 标价和个人空间结算可能不同。
 - Flash 按每秒 24 帧、每段另加 1 帧的样本规律试算。用量按宽 × 高 × 帧数 ÷ 1024 估算，乘费率后每镜向上取整。720p 按 720 × 1280，480p 暂按 480 × 854。实际尺寸、计费方式和舍入可能变化。
 - `--shots` 只试算指定镜号。`--flash-480p` 仅模拟指定 Flash 镜头降档，`resolution_savings` 只比较相同镜号的分辨率差额。试算不改变锁定帧表或模型。确认改动后仍需另行编译、复核和询价。
 - `--image-points` 传本次需承担的图片总积分，省略表示未知。`--max-points` 只作对照。状态 `over_budget` 表示已知金额超预算，`image_cost_unknown` 表示视频小计未超但图片成本待定，`within_estimate` 表示试算合计在预算内，`not_set` 表示没有预算目标。
+- `unused_seconds` 等于生成请求总秒数减去剪辑保留秒数，包括必要余量。先核对很短的插镜能否并入同场动作。若只有少数镜头要提升清晰度，可重新编译副本加 `--hq-shots 2 5`，无需整片换档。
 - 线上预估遇到 `ACTUAL_USAGE_UNKNOWN` 时，注明按实际用量计价。不要把本地试算当成平台保证的价格。实际运行前另行确认，尤其检查已完成节点是否会被重复运行。
 
 ## 二、基于 RH 创建和修改 Workflow（`workflow`）
+
+切换档位时，`sync` 优先用显式 `--binding`，其次查工作流旁的同名 `.rh_binding.json`。核对目标画布和全部节点后才写入。没有绑定时按当前名称查找，名称发生变化须传入原绑定。同步会修改远端节点，不能复用无关项目的绑定。
 
 支持将本地编译通过的 `workflow.json` 一键推送为线上四阶段画布，或对任意已有线上 `canvasId` 进行节点查看、提示词/模型参数修改、连线增删及整表差量同步：
 
@@ -65,18 +68,18 @@ python3 "$RH" workflow export --canvas "$CANVAS_ID" --out ./out/exported_canvas.
 # 3. 修改线上画布单个节点的提示词、模型或参数（支持按节点中文名或远端 nodeId 定位）
 python3 "$RH" workflow update-node \
   --canvas "$CANVAS_ID" \
-  --node "03_镜头01_首帧_2K" \
+  --node "03_镜头01_首帧_1K" \
   --prompt "提取左上格重构为九比十六竖幅农家院落全景，异瞳白猫与矮胖橘猫蹲在木案旁。"
 
 python3 "$RH" workflow update-node \
   --canvas "$CANVAS_ID" \
   --node "04_镜头06_视频_Wan3" \
   --model "start-video-alibaba-wan-3.0-image-to-video" \
-  --params-json '{"duration": "6", "resolution": "1080P", "audio": true}'
+  --params-json '{"duration": "6", "resolution": "480P", "audio": true}'
 
 # 4. 在线上画布新增或断开节点连线
-python3 "$RH" workflow connect --canvas "$CANVAS_ID" --source "02B_第2组六宫格分镜母板_4K" --target "03_镜头05_首帧_2K"
-python3 "$RH" workflow disconnect --canvas "$CANVAS_ID" --source "02B_第2组六宫格分镜母板_4K" --target "03_镜头05_首帧_2K"
+python3 "$RH" workflow connect --canvas "$CANVAS_ID" --source "02B_第2组六宫格分镜母板_2K" --target "03_镜头05_首帧_1K"
+python3 "$RH" workflow disconnect --canvas "$CANVAS_ID" --source "02B_第2组六宫格分镜母板_2K" --target "03_镜头05_首帧_1K"
 
 # 5. 本地修改分镜并重新 compile 后，一键将全部节点变更批量同步到已有线上画布
 python3 "$RH" workflow sync --canvas "$CANVAS_ID" --file ./out/maoziqi_workflow.json

@@ -8,9 +8,10 @@ from typing import Any
 
 WAN = "start-video-alibaba-wan-3.0-image-to-video"
 FLASH = "start-video-seedance-2.5-flash-token"
-# 示例费率可由调用方按当次个人空间报价覆盖。竖屏 480p 只作对照。
+# 示例费率可由调用方按当次个人空间报价覆盖。Wan 两档独立，价格来源见平台手册。
 FLASH_RATE = 5750
 WAN_RATE = 84
+WAN_480P_RATE = 21
 PIXELS = {"720p": 720 * 1280, "480p": 480 * 854}
 
 
@@ -34,9 +35,13 @@ def workflow_budget(
     workflow_file: Path, *, shots: list[int] | None = None, flash_480p: list[int] | None = None,
     image_points: int | None = None, max_points: int | None = None,
     flash_per_million: int = FLASH_RATE, wan_per_second: int = WAN_RATE,
+    wan_480p_per_second: int | None = WAN_480P_RATE,
 ) -> dict[str, Any]:
-    """按镜号估算一次生成的费用，图片费用未知时不宣称总额在预算内。"""
-    for value in (flash_per_million, wan_per_second):
+    """按镜号估算一次生成的费用，存在未报价的镜头或图片时只报告已知小计。"""
+    rates = [flash_per_million, wan_per_second]
+    if wan_480p_per_second is not None:
+        rates.append(wan_480p_per_second)
+    for value in rates:
         if type(value) is not int or value <= 0:
             raise ValueError("费率必须为正整数。")
     for value in (image_points, max_points):
@@ -85,33 +90,45 @@ def workflow_budget(
             original = _flash_points(duration, resolution, flash_per_million)
             trial = "480p" if i in low else resolution
             points = _flash_points(duration, trial, flash_per_million)
-        elif model == WAN and resolution == "1080p" and duration >= 2:
+        elif model == WAN and resolution in ("480p", "1080p") and duration >= 2:
             if i in low:
                 raise ValueError(f"第 {i} 镜为 Wan，不能用 Flash 费率试算。")
             trial = resolution
-            original = points = duration * wan_per_second
+            rate = wan_480p_per_second if resolution == "480p" else wan_per_second
+            original = points = None if rate is None else duration * rate
         else:
             raise ValueError(f"第 {i} 镜模型、分辨率或时长不受支持，无法可靠估价。")
         rows.append({"shot": i, "model": "flash" if model == FLASH else "wan3",
                      "source_resolution": resolution, "trial_resolution": trial,
                      "request_seconds": duration, "keep_frames": frames[i - 1],
                      "original_points": original, "points": points})
-    video = sum(row["points"] for row in rows)
-    total = video + image_points if image_points is not None else None
+    unknown = [row["shot"] for row in rows if row["points"] is None]
+    known_video = sum(row["points"] for row in rows if row["points"] is not None)
+    video = None if unknown else known_video
+    total = video + image_points if video is not None and image_points is not None else None
     status = "not_set"
     if max_points is not None:
-        if video > max_points or (total is not None and total > max_points):
+        if known_video + (image_points or 0) > max_points:
             status = "over_budget"
+        elif unknown:
+            status = "video_cost_unknown"
         else:
             status = "image_cost_unknown" if total is None else "within_estimate"
+    notice = "按所选镜头各生成一次试算，未含重试。默认费率仅供参考，尺寸、用量和个人结算可能变化，需另行询价和确认。此结果不会限制线上扣费。"
+    if unknown:
+        notice += "Wan 3.0 480P 尚未报价，请按每秒积分补充 --wan-480p-per-second 或 MCP 参数 wan_480p_per_second。"
+    requested = sum(row["request_seconds"] for row in rows)
+    kept_frames = sum(row["keep_frames"] for row in rows)
     return {
         "offline": True, "budget_status": status, "max_points": max_points,
         "total_points": total, "video_points": video, "image_points": image_points,
-        "resolution_savings": sum(row["original_points"] for row in rows) - video,
-        "request_seconds": sum(row["request_seconds"] for row in rows),
-        "keep_seconds": round(sum(row["keep_frames"] for row in rows) / 30, 3),
+        "known_video_points": known_video, "unknown_video_shots": unknown,
+        "resolution_savings": sum(row["original_points"] - row["points"] for row in rows if row["model"] == "flash"),
+        "request_seconds": requested, "keep_seconds": round(kept_frames / 30, 3),
+        "unused_seconds": round((requested * 30 - kept_frames) / 30, 3),
         "assumptions": {"flash_per_million": flash_per_million, "wan_per_second": wan_per_second,
+                        "wan_480p_per_second": wan_480p_per_second,
                         "flash_fps": 24, "extra_frames_per_flash_clip": 1},
-        "notice": "按所选镜头各生成一次试算，未含重试。费率和帧数可能变化，需另行询价和确认。此结果不会限制线上扣费。",
+        "notice": notice,
         "shots": rows,
     }

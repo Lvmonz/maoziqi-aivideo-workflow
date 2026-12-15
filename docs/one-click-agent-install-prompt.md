@@ -31,7 +31,7 @@
 
 ### 第四步：按我的回答分关卡推进（每道关口由我确认）
 1. 30–60 秒新创先读 `skills/maoziqi-director-writer/SKILL.md`，将粗略想法扩成两种不同走向，保留我指定的角色、情绪和结局。推荐一版，按动作写导演稿，运行 `scripts/maoziqi_workflow_cli.py compile --director-plan director.json --out workflow.json`。若选择嵌套写作则改用 `generate --seconds N` 并传入本次剧情和角色。用 `review-cut` 分别复看画面、声音及全片，给我逐镜梗概、总时长和可调整的镜头。逆向按授权原片处理。
-   本地复核时先调用 rh_workflow_budget 或 rh_tool.py generate budget --file <workflow.json> 估算积分。分开报告视频、图片和未知费用，超预算时先给精简方案。
+   未指定时长时按 30 秒新创。默认省积分档，2K 定妆卡与母板、1K 首帧、480p 有声视频。只对我确认的关键镜头用 `--hq-shots`。先调用 rh_workflow_budget 或 rh_tool.py generate budget --file <workflow.json> 估算积分。分开报告视频、图片和未知费用，超预算时先给精简方案。
 2. **创建/修改线上 RunningHub 画布并零扣费询价**：我确认分镜无误后，调用 `tools/runninghub/rh_tool.py workflow create --file <workflow.json> --estimate` 在我的 RunningHub 个人空间创建四阶段画布，向我汇报线上 `canvasId` 与预估消耗积分（如需在线微调节点或同步本地改动，使用 `workflow update-node` 或 `workflow sync`）。
 3. **分阶段可控生成、下载与 `1.0x` 成片总装**：经我确认积分消耗后，可按我的偏好「先跑 `rh_tool.py generate run --target stage1-3 --wait` 下载定妆卡与首帧图给我过目 → 确认后再跑 `stage4` 生成有声视频」或「一键跑 `--target all --wait --download-dir <dir>`」，全程锁定 `billingScope=personal` 仅扣个人积分；最后调用 `rh_tool.py assemble` 按 30fps 锁定帧表执行 `1.0x` 原速硬切与 `-18 LUFS` 响度标准化，交付最终 `1080x1920` 竖屏成片 MP4。
 ```

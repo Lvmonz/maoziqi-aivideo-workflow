@@ -6,7 +6,7 @@
 1. preanalyze-video : 对真实原片执行 ffprobe + OpenCV 直方图硬切分镜检测 + 高清故事板拼图 + 声学包络提取
 2. compile          : 将四层解耦 Genome JSON 编译为可直接导入/部署至 RunningHub (rhTV) 的完整画布 Workflow JSON，并强制过双重门禁
 3. reverse-video    : 调用 Codex CLI (gpt-6.3-astra) 多模态理解真实视频，输出还原级 RH Workflow JSON
-4. generate           : 支持 Codex CLI / Antigravity CLI (agy) 双引擎（auto 默认使用 Codex）随机或按选填「动物角色 + 剧情描述」生成 ~1 分钟宠物 AI 视频 RH Workflow
+4. generate           : 支持 Codex CLI / Antigravity CLI (agy) 双引擎（auto 默认使用 Codex）随机或按选填「动物角色 + 剧情描述」生成宠物 AI 视频 RH 工作流，默认 30 秒
 5. anonymize          : 清理来源元数据并按拓扑重编号，生成供五选一盲评的匿名工作流副本
 6. judge-odd-one-out  : 按匿名副本独立运行 Codex CLI / Antigravity CLI (agy) / Cross 跨家族双评委五选一盲评
 7. review-cut         : 按成片剪辑顺序独立查看画面与原声设计，不读取定妆、母板说明或创作意图
@@ -373,11 +373,29 @@ def normalize_and_validate_genome(genome: dict[str, Any]) -> tuple[dict[str, Any
     return g, errs + validate_genome_dict(g)
 
 
+def _quality_settings(quality: str, hq_shots: list[int] | None, count: int) -> set[int]:
+    """在调用者选定的镜号范围内保留原画质，所有镜号从 1 开始。"""
+    if quality not in ("economy", "original"):
+        raise ValueError("画质档位须为 economy 或 original。")
+    if hq_shots is None:
+        return set(range(1, count + 1)) if quality == "original" else set()
+    if quality != "economy":
+        raise ValueError("--hq-shots 仅适用于省积分档。")
+    if (not isinstance(hq_shots, list) or not hq_shots
+            or any(type(i) is not int or not 1 <= i <= count for i in hq_shots)
+            or len(hq_shots) != len(set(hq_shots))):
+        raise ValueError(f"--hq-shots 需要 1 至 {count} 范围内不重复的镜号。")
+    return set(hq_shots)
+
+
 def compile_rhtv_workflow(
     genome: dict[str, Any],
     workflow_title: str,
     seed_tag: str = "maoziqi",
     custom_pet_image: str | None = None,
+    *,
+    quality: str = "economy",
+    hq_shots: list[int] | None = None,
 ) -> dict[str, Any]:
     """Compile and check a local RunningHub canvas without running the online service."""
     genome_clean, g_errs = normalize_and_validate_genome(genome)
@@ -389,6 +407,8 @@ def compile_rhtv_workflow(
     shots_dict: dict[str, dict[str, Any]] = genes["shots"]
     shot_keys = sorted(shots_dict.keys())
     k_shots = len(shot_keys)
+    high = _quality_settings(quality, hq_shots, k_shots)
+    board_res = "4K" if quality == "original" else "2K"
     grid_keys = sorted(genes["mother_grids"].keys())
     m_grids = len(grid_keys)
 
@@ -437,8 +457,17 @@ def compile_rhtv_workflow(
         chunk_str = " / ".join(str(x) for x in frames_list[base_i:end_i])
         frame_lines.append(f"{base_i+1:02d}–{end_i:02d}　{chunk_str}")
     grid_labels = " / ".join(f"02{chr(ord('A') + i)}" for i in range(m_grids))
-    wan_indices_str = "、".join(f"{int(sk.split('_')[1]):02d}" for sk in sorted(wan_shots)) or "无"
-    flash_count = k_shots - len(wan_shots)
+    resolutions = {}
+    video_groups: dict[str, list[str]] = {}
+    for i, sid in enumerate(shot_keys, 1):
+        if sid in wan_shots:
+            model, res = "Wan 3.0", "1080P" if i in high else "480P"
+        else:
+            model, res = "Seedance 2.5 Flash", "720p" if i in high else "480p"
+        resolutions[sid] = res
+        video_groups.setdefault(f"{model} {res}", []).append(f"{i:02d}")
+    video_guide = "，".join(f"{'、'.join(ids)} 镜用 {label}" for label, ids in video_groups.items())
+    keyframes = "、".join(f"{n} 张 {size}" for n, size in ((k_shots-len(high), "1K"), (len(high), "2K")) if n)
 
     guide_text = (
         f"猫子柒  /  {total_sec:.2f} 秒  /  {k_shots} 镜\n"
@@ -446,9 +475,9 @@ def compile_rhtv_workflow(
         f"01　换题\n"
         f"按新题重新推演角色与现场，核对每段可用时间。更新 01 总定妆、{grid_labels} 各板起点、03 首帧构图与 04 动作和原声，检查连线与画面依据。\n\n"
         f"02　先点视觉组运行  /  Stage 1–3\n"
-        f"Seedream v5.5 生成 9:16 的 2K 定妆卡。Nano Banana 3 Edit 用同一张卡制作 {m_grids} 张 4:5、3 列 × 2 行的 4K 母板。Seedream 再提炼 {k_shots} 张 2K 竖屏首帧。跨板首帧用双输入保持可见特征，出图后复核。全程只用画布连线。\n\n"
+        f"Seedream v5.5 生成 9:16 的 2K 定妆卡。Nano Banana 3 Edit 用同一张卡制作 {m_grids} 张 4:5、3 列 × 2 行的 {board_res} 母板。Seedream 再提炼 {keyframes} 竖屏首帧。跨板首帧用双输入保持可见特征，出图后复核。全程只用画布连线。\n\n"
         f"03　再点音画组运行  /  Stage 4\n"
-        f"确认 {k_shots} 张首帧后，以个人积分按组运行。每镜只接同号首帧。{wan_indices_str} 用 Alibaba Wan 3.0 1080P，另 {flash_count} 镜用 Seedance 2.5 Flash 720p。均用原声。生成前先询价，实际运行会计费。\n\n"
+        f"确认 {k_shots} 张首帧后，以个人积分按组运行。每镜只接同号首帧。{video_guide}。均用原声。生成前先询价，实际运行会计费。\n\n"
         f"04　画布交付 {k_shots} 段，另行硬切成片\n"
         f"先按原时间轴转 30 fps、1080 × 1920，再按镜号依次取帧。音画同切，原速 1.0x。\n"
         + "\n".join(frame_lines)
@@ -506,7 +535,7 @@ def compile_rhtv_workflow(
         },
     })
 
-    # Stage 2: 4K 4:5 3x2 Mother-Grids
+    # 每张 4:5 母板最多放五个首帧，另留一格做参照。
     for g_idx, gk in enumerate(grid_keys):
         letter = chr(ord("A") + g_idx)
         gy = 900 + g_idx * 2050
@@ -514,7 +543,7 @@ def compile_rhtv_workflow(
         in_e = add_edge(node_cast_id, g_nid, f"cast_to_{gk}")
         nodes.append({
             "nodeKey": g_nid,
-            "name": f"02{letter}_第{g_idx+1}组六宫格分镜母板_4K",
+            "name": f"02{letter}_第{g_idx+1}组六宫格分镜母板_{board_res}",
             "type": "image",
             "nativeType": "rh-image",
             "data": {
@@ -531,7 +560,7 @@ def compile_rhtv_workflow(
                     "aspectRatio": "4:5",
                     "outputFormat": "png",
                     "prompt": genes["mother_grids"][gk],
-                    "resolution": "4k",
+                    "resolution": board_res,
                 },
                 "content": [],
                 "outputs": [],
@@ -539,10 +568,11 @@ def compile_rhtv_workflow(
             },
         })
 
-    # Stage 3 & Stage 4: 2K Keyframes + Heterogeneous Video Nodes
+    # 首帧与视频用同一个镜号判断档位，保留模型、原声和时长。
     for s_idx, sk in enumerate(shot_keys):
         sv = shots_dict[sk]
         s_num = s_idx + 1
+        key_res, width, height = ("2K", 1440, 2560) if s_num in high else ("1K", 720, 1280)
         sy = 180 + s_idx * 410
         gk = sv["mother_grid_id"]
         kf_id = kf_node_ids[sk]
@@ -560,7 +590,7 @@ def compile_rhtv_workflow(
 
         nodes.append({
             "nodeKey": kf_id,
-            "name": f"03_镜头{s_num:02d}_首帧_2K",
+            "name": f"03_镜头{s_num:02d}_首帧_{key_res}",
             "type": "image",
             "nativeType": "rh-image",
             "data": {
@@ -575,12 +605,12 @@ def compile_rhtv_workflow(
                 "status": "idle",
                 "params": {
                     "background": "auto",
-                    "height": 2560,
+                    "height": height,
                     "optimizePromptMode": "standard",
                     "outputFormat": "png",
                     "prompt": sv["panel_extract_prompt"],
                     "watermark": "false",
-                    "width": 1440,
+                    "width": width,
                 },
                 "content": [],
                 "outputs": [],
@@ -613,7 +643,7 @@ def compile_rhtv_workflow(
                         "audio": True,
                         "duration": dur_str,
                         "prompt": combined_prompt,
-                        "resolution": "1080P",
+                        "resolution": resolutions[sk],
                     },
                     "content": [],
                     "outputs": [],
@@ -623,7 +653,7 @@ def compile_rhtv_workflow(
         else:
             v_node = {
                 "nodeKey": vid_id,
-                "name": f"04_镜头{s_num:02d}_视频_Flash720p",
+                "name": f"04_镜头{s_num:02d}_视频_Flash{resolutions[sk]}",
                 "type": "video",
                 "nativeType": "rh-video",
                 "data": {
@@ -645,7 +675,7 @@ def compile_rhtv_workflow(
                         "prompt": combined_prompt,
                         "ratio": "adaptive",
                         "realPersonMode": True,
-                        "resolution": "720p",
+                        "resolution": resolutions[sk],
                         "returnLastFrame": False,
                         "watermark": False,
                     },
@@ -661,6 +691,7 @@ def compile_rhtv_workflow(
 
     workflow_doc: dict[str, Any] = {
         "name": workflow_title,
+        "render_settings": {"quality": quality, "hq_shots": sorted(high) if hq_shots else None},
         "counts": {
             "nodes": len(nodes),
             "edges": len(edges),
@@ -797,11 +828,19 @@ def write_review_html(review: list[dict] | dict, out: Path) -> None:
 def anonymize_workflow_for_arena(workflow_data: dict[str, Any]) -> dict[str, Any]:
     """Recompile available design data and normalize node and edge identifiers for blind review."""
     if "genome" in workflow_data and isinstance(workflow_data["genome"], dict):
+        settings = workflow_data.get("render_settings") or {}
         rebuilt = compile_rhtv_workflow(
             workflow_data["genome"],
             workflow_title="猫子柒风格田园宠物AI视频_RH一站式异构工作流",
             seed_tag="CANONICAL_BLIND_SPECIMEN",
+            quality=settings.get("quality", "original"),
+            hq_shots=settings.get("hq_shots"),
         )
+        # 旧版盲评材料中的母板枚举用小写，保持其归档格式。
+        if not settings:
+            for node in rebuilt["nodes"]:
+                if node["name"].startswith("02"):
+                    node["data"]["params"]["resolution"] = "4k"
     else:
         rebuilt = copy.deepcopy(workflow_data)
 
@@ -1354,7 +1393,10 @@ def _validate_corpus_prose_parity(
     return errs + gate_errors
 
 
-def reverse_video_to_workflow(video_path: Path, out_workflow_path: Path, desc_hint: str = "") -> dict[str, Any]:
+def reverse_video_to_workflow(
+    video_path: Path, out_workflow_path: Path, desc_hint: str = "", *,
+    quality: str = "economy", hq_shots: list[int] | None = None,
+) -> dict[str, Any]:
     work_sub = out_workflow_path.parent / f"_forensics_{out_workflow_path.stem}"
     forensics = preanalyze_video(video_path, work_sub)
     shot_ids = [s["shot_id"] for s in forensics["shots"]]
@@ -1396,7 +1438,7 @@ def reverse_video_to_workflow(video_path: Path, out_workflow_path: Path, desc_hi
     wf = compile_rhtv_workflow(
         genome,
         workflow_title=f"猫子柒原片还原RH工作流_{raw['title']}",
-        seed_tag=video_path.stem,
+        seed_tag=video_path.stem, quality=quality, hq_shots=hq_shots,
     )
     out_workflow_path.parent.mkdir(parents=True, exist_ok=True)
     out_workflow_path.write_text(json.dumps(wf, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -1426,6 +1468,8 @@ def generate_creative_workflow(
     engine: str = "auto",
     agy_model: str = DEFAULT_AGY_CREATOR_MODEL,
     seconds: int | None = None,
+    quality: str = "economy",
+    hq_shots: list[int] | None = None,
 ) -> dict[str, Any]:
     """Use a story-led plan for a requested runtime, otherwise preserve the legacy sampler."""
     if seconds is not None and (type(seconds) is not int or not 30 <= seconds <= 60):
@@ -1575,6 +1619,7 @@ def generate_creative_workflow(
         workflow_title=f"猫子柒AI视频一键生成工作流_{raw['title']}",
         seed_tag=f"gen_{raw['title']}_{seed or 0}",
         custom_pet_image=str(pet_image) if pet_image else None,
+        quality=quality, hq_shots=hq_shots,
     )
     out_workflow_path.parent.mkdir(parents=True, exist_ok=True)
     out_workflow_path.write_text(json.dumps(wf, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -1586,6 +1631,7 @@ def generate_creative_workflow(
         "requested_engine": req_engine, "engines_per_attempt": engines, "seed": seed,
         "style_sha256_prefix": _det_hex(style_bible, 12), "spec_sha256_prefix": _det_hex(rhtv_spec, 12),
         "story_sha256_prefix": _det_hex(craft, 12), "requested_seconds": seconds,
+        "render_settings": wf["render_settings"],
     }, ensure_ascii=False, indent=2), encoding="utf-8")
     return wf
 
@@ -1773,13 +1819,20 @@ def main() -> None:
     p_rev.add_argument("--out", type=Path, required=True)
     p_rev.add_argument("--desc", default="")
 
-    p_gen = sub.add_parser("generate", help="Generate ~1-min pet AI video RH workflow (random or optional pet + optional plot)")
+    p_gen = sub.add_parser("generate", help="按故事生成工作流，默认 30 秒省积分档")
     p_gen.add_argument("--out", type=Path, required=True)
     p_gen.add_argument("--pet-image", type=Path, default=None, help="Optional animal character reference image")
     p_gen.add_argument("--pet-desc", type=str, default=None, help="Optional animal character text description")
     p_gen.add_argument("--plot", type=str, default=None, help="Optional plot description")
     p_gen.add_argument("--seed", type=int, default=None)
-    p_gen.add_argument("--seconds", type=int, help="30–60 whole seconds. Let story actions determine shot lengths.")
+    timing = p_gen.add_mutually_exclusive_group()
+    timing.add_argument("--seconds", type=int, default=30, help="按故事安排 30–60 整秒，默认 30 秒")
+    timing.add_argument("--sample-rhythm", action="store_true", help="沿用旧版随机帧表，可能超过一分钟")
+    for cmd in (p_cmp, p_rev, p_gen):
+        cmd.add_argument("--quality", choices=("economy", "original"), default="economy",
+                         help="默认 480p，original 恢复原档画质")
+        cmd.add_argument("--hq-shots", type=int, nargs="+", metavar="N", help="只将指定镜号的首帧和视频恢复原档")
+
     p_gen.add_argument("--engine", choices=["auto", "agy", "codex", "claude"], default="auto", help="Creator CLI engine (auto detects codex/agy/claude)")
     p_gen.add_argument("--agy-model", default=DEFAULT_AGY_CREATOR_MODEL, help="Antigravity CLI model when using agy")
 
@@ -1814,6 +1867,12 @@ def main() -> None:
     p_imp.add_argument("--out-meta", type=Path, default=None)
 
     args = parser.parse_args()
+    if args.cmd in ("compile", "reverse-video", "generate"):
+        if args.hq_shots:
+            try:
+                _quality_settings(args.quality, args.hq_shots, 99)
+            except ValueError as exc:
+                parser.error(str(exc))
     if args.cmd == "preanalyze-video":
         res = preanalyze_video(args.video.resolve(), args.out_dir.resolve())
         print(json.dumps({"shot_count": res["shot_count"], "duration_sec": res["duration_sec"], "storyboard": res["storyboard_path"]}, ensure_ascii=False))
@@ -1832,7 +1891,13 @@ def main() -> None:
             title = args.title or g["title"]
         if "genes" not in g and "shots" in g and "mother_grids" in g:
             g = _raw_codex_to_genome(g)
-        wf = compile_rhtv_workflow(g, title, seed_tag=args.out.stem, custom_pet_image=str(args.pet_image) if args.pet_image else None)
+        try:
+            wf = compile_rhtv_workflow(
+                g, title, seed_tag=args.out.stem, custom_pet_image=str(args.pet_image) if args.pet_image else None,
+                quality=args.quality, hq_shots=args.hq_shots,
+            )
+        except ValueError as exc:
+            p_cmp.error(str(exc))
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(wf, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"[MAOZIQI WORKFLOW COMPILED & DUAL-GATE VALIDATED] {args.out} (nodes={wf['counts']['nodes']}, edges={wf['counts']['edges']})")
@@ -1843,7 +1908,8 @@ def main() -> None:
             args.out.write_text(json.dumps(bp, ensure_ascii=False, indent=2), encoding="utf-8")
         print(json.dumps(bp, ensure_ascii=False, indent=2))
     elif args.cmd == "reverse-video":
-        wf = reverse_video_to_workflow(args.video.resolve(), args.out.resolve(), desc_hint=args.desc)
+        wf = reverse_video_to_workflow(args.video.resolve(), args.out.resolve(), desc_hint=args.desc,
+                                       quality=args.quality, hq_shots=args.hq_shots)
         print(f"[MAOZIQI VIDEO REVERSED -> RH WORKFLOW] {args.out} (nodes={wf['counts']['nodes']}, duration={wf['nle']['seconds']}s)")
     elif args.cmd == "generate":
         if args.seconds is not None and not 30 <= args.seconds <= 60:
@@ -1856,7 +1922,8 @@ def main() -> None:
             seed=args.seed,
             engine=args.engine,
             agy_model=args.agy_model,
-            seconds=args.seconds,
+            seconds=None if args.sample_rhythm else args.seconds,
+            quality=args.quality, hq_shots=args.hq_shots,
         )
         print(f"[MAOZIQI CREATIVE RH WORKFLOW GENERATED] {args.out} (nodes={wf['counts']['nodes']}, duration={wf['nle']['seconds']}s)")
     elif args.cmd == "review-cut":

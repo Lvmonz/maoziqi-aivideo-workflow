@@ -21,6 +21,7 @@
 | `tools/runninghub/rh_mcp_server.py` | 外部平台工具层 | 本地 `stdio` MCP Server（12 个 `rh_*` 标准工具） | 可选（MCP 模式） |
 | `tests/test_creative_workflow.py` | 离线测试 | 核心创作编译器与门禁 12 项确定性回归单测 | 测试必需 |
 | `tests/test_rh_tools.py` | 离线测试 | RunningHub 解耦工具集 5 项协议、CRUD 与总装单测 | 测试必需 |
+| `tests/test_quality.py`、`tests/test_quality_sync.py` | 离线测试 | 画质档位、画布参数、绑定与双向同步 | 测试必需 |
 | `tests/test_budget.py` | 离线测试 | 试算、未知费用、注册错误处理 | 测试必需 |
 | `tests/test_mcp_lifecycle.py` | 离线测试 | stdio 握手和隔离客户端注册、更新、回退与移除 | 测试必需 |
 
