@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>田园短片 · 分镜试读</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#1c3529;--moss:#445c44;--rust:#a74325;--line:#c7cbbb;--paper:#fffdf6}
+body{margin:0;background:#f3f1e6;color:var(--ink);font:16px/1.75 system-ui,"PingFang SC",sans-serif}
+main{width:min(94%,940px);margin:3vh auto}
+header,.bar,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font:600 clamp(24px,4vw,36px)/1.3 "Songti SC",serif;margin:12px 0}
+small,footer,summary{color:var(--moss);font-size:14px}
+section{border:1px solid var(--line);background:var(--paper);border-radius:14px;padding:clamp(16px,3vw,32px)}
+strong{font-size:17px;color:var(--rust)}
+button,select{font:inherit;color:inherit;cursor:pointer;background:transparent;border:1px solid var(--line);border-radius:7px;padding:6px 14px}
+button:disabled{opacity:.4;cursor:default}
+button:not(:disabled):hover,button[aria-pressed=true],#play{color:white;background:var(--ink);border-color:var(--ink)}
+#play{min-width:105px}
+nav{justify-content:flex-start;gap:6px;font-size:14px}
+article{min-height:275px;display:flex;justify-content:center;flex-direction:column;gap:12px;padding:20px 0}
+p{margin:0;max-width:42em;overflow-wrap:anywhere}
+#action{font:600 clamp(20px,3vw,27px)/1.65 "Songti SC",serif}
+#start{color:var(--moss)}
+#sound{border-left:3px solid #c77e50;padding-left:13px;color:#794123}
+#strip{display:flex;gap:4px;overflow:auto;padding:4px 0}
+#strip button{padding:5px 0;min-width:36px;font:15px/1.65 monospace}
+#strip button[aria-pressed=true]{background:var(--rust);border-color:var(--rust)}
+input{width:100%;accent-color:var(--rust);margin:14px 0;cursor:pointer}
+time,#counter{font:16px/1.4 ui-monospace,monospace}
+footer{margin:12px 0}details{border-top:1px solid var(--line);margin:22px 0 0;padding-top:15px}
+summary{cursor:pointer}
+li{padding:12px 0;border-bottom:1px solid var(--line)}
+li p+p{margin-top:8px}
+@media(max-width:560px){main{margin:10px auto}header{gap:0;margin-bottom:12px}article{min-height:310px}button,select{padding:5px 10px}.bar{gap:8px}}
+</style>
+<main>
+<header><h1>田园短片 · 分镜试读</h1><small id="meta"></small></header>
+<section>
+<div class="bar"><strong id="cue"></strong><nav id="modes" aria-label="试读方式"></nav></div>
+<article><p id="start"></p><p id="action"></p><p id="sound"></p></article>
+<div id="strip" aria-label="跳转到镜头"></div>
+<input id="progress" type="range" min="0" value="0" aria-label="分镜时间轴">
+<div class="bar">
+<nav aria-label="播放控制">
+<button id="prev">上一镜</button><button id="play">开始试读</button><button id="next">下一镜</button>
+<select id="speed" aria-label="试读速度"><option value="1">原速</option><option value=".5">半速</option><option value=".25">四分之一速</option></select>
+</nav><time id="counter"></time>
+</div>
+<details><summary>展开逐镜清单</summary><ol id="list"></ol></details>
+</section>
+<footer><span>文字排演 · 画面与同期声均为描述</span><span>空格播放或暂停　← → 换镜</span></footer>
+</main>
+<script type="application/json" id="cut">__CUT_JSON__</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const rows=JSON.parse(el("cut").textContent);
+const origin=rows[0].start_frame, last=rows[rows.length-1], end=last.start_frame+last.keep_frames;
+const clock=f=>(f/30).toFixed(2), number=n=>String(n).padStart(2,"0");
+const picture="action" in rows[0], audio="sound" in rows[0];
+const modes=picture&&audio?["声画","画面","声音"]:[picture?"画面":"声音"];
+const title=r=>"镜头 "+number(r.shot)+"　"+clock(r.start_frame)+" – "+clock(r.start_frame+r.keep_frames)+" 秒";
+const view=r=>[mode==="声音"?"":(r.first_frame||"").replace(/^从主母板.{3}取九比十六单幅实景。/,"").replace(/。副输入(下一母板|上一镜首帧)仅校准.*的外观。$/,"。"),
+  mode==="声音"?"":r.action,mode==="画面"?"":r.sound];
+let mode=modes[0], index=-1, pos=origin, running=false, timestamp=0, frame;
+function add(parent,tag,label){
+  const child=document.createElement(tag);
+  child.textContent=label;
+  parent.append(child);
+  return child;
+}
+function show(){
+  const i=pos>=end?rows.length-1:rows.findIndex(r=>pos<r.start_frame+r.keep_frames);
+  if(i!==index){
+    index=i;
+    el("cue").textContent=title(rows[i]);
+    const texts=view(rows[i]);
+    ["start","action","sound"].forEach((id,j)=>{
+      el(id).textContent=texts[j]||"";
+      el(id).hidden=!texts[j];
+    });
+    [...el("strip").children].forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));
+    el("prev").disabled=i===0;
+    el("next").disabled=i===rows.length-1;
+  }
+  el("progress").value=Math.floor(pos);
+  el("counter").textContent=clock(pos)+" / "+clock(end)+" s";
+}
+function pause(){
+  running=false;
+  cancelAnimationFrame(frame);
+  el("play").textContent=pos===end?"重新试读":pos===origin?"开始试读":"继续试读";
+}
+function seek(value){pos=value;pause();show()}
+function jump(i){if(rows[i])seek(rows[i].start_frame)}
+function tick(now){
+  pos=Math.min(end,pos+(now-timestamp)*.03*Number(el("speed").value));
+  timestamp=now;
+  show();
+  if(pos>=end)pause();
+  else frame=requestAnimationFrame(tick);
+}
+function play(){
+  if(running)return pause();
+  if(pos>=end)pos=origin;
+  running=true;
+  timestamp=performance.now();
+  el("play").textContent="暂停";
+  frame=requestAnimationFrame(tick);
+}
+function switchMode(next){
+  mode=next;
+  [...el("modes").children].forEach(b=>b.setAttribute("aria-pressed",String(b.textContent===mode)));
+  el("list").replaceChildren();
+  el("list").start=rows[0].shot;
+  rows.forEach((r,i)=>{
+    const li=add(el("list"),"li","");
+    add(li,"button",title(r)).onclick=()=>{jump(i);el("cue").scrollIntoView({block:"center"})};
+    view(r).filter(Boolean).forEach(t=>add(li,"p",t));
+  });
+  index=-1;
+  show();
+}
+el("meta").textContent=rows.length+" 镜　·　"+clock(end-origin)+" 秒　·　30 帧 / 秒";
+rows.forEach((r,i)=>{
+  const b=add(el("strip"),"button",number(r.shot));
+  b.style.flex=r.keep_frames+" 1 0";
+  b.title=title(r);
+  b.onclick=()=>jump(i);
+});
+modes.forEach(m=>add(el("modes"),"button",m).onclick=()=>switchMode(m));
+el("progress").min=origin;
+el("progress").max=end;
+el("progress").oninput=e=>seek(+e.target.value);
+el("play").onclick=play;
+el("prev").onclick=()=>jump(index-1);
+el("next").onclick=()=>jump(index+1);
+document.addEventListener("keydown",e=>{
+  if(e.altKey||e.ctrlKey||e.metaKey||e.target.matches("select,input,summary"))return;
+  if(e.key===" "&&!e.target.matches("button")){e.preventDefault();play()}
+  if(e.key==="ArrowRight")jump(index+1);
+  if(e.key==="ArrowLeft")jump(index-1);
+});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&running)pause()});
+switchMode(mode);
+</script>
+</html>

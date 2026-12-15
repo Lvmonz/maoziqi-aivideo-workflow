@@ -34,3 +34,7 @@ outputs/
 raw_clips/
 secrets/*
 !secrets/*.example
+
+# Private short-film working drafts
+director.json
+*.director.json

@@ -1,6 +1,6 @@
 # 猫子柒风格田园宠物 AI 视频工作流 Skill（`maoziqi-aivideo-workflow`）
 
-一键生成约 1 分钟的**猫子柒风格田园宠物 AI 视频 RunningHub（rhTV）四阶段纯内生 `0→1` 工作流**，并附带**与核心创作规则完全解耦的 RunningHub 平台工具集**，支持跨设备 AI Agent（Claude Code、Codex CLI、Antigravity、Cursor、Windsurf、OpenClaw 等）全链路完成：
+从一句想法开始，先写 30–60 秒短片，再生成**猫子柒风格田园宠物 AI 视频 RunningHub（rhTV）四阶段纯内生 `0→1` 工作流**，并附带**与核心创作规则完全解耦的 RunningHub 平台工具集**，支持跨设备 AI Agent（Claude Code、Codex CLI、Antigravity、Cursor、Windsurf、OpenClaw 等）全链路完成：
 1. **核心导演创作与编译**（`SKILL.md` / `references/` / `scripts/`）：按猫子柒实拍短片美学与动物生物力学规律，生成「`01` 实景全资产定妆卡 → `02` 4K 六宫格分镜母板 → `03` 跨板双输入 2K 竖幅首帧 → `04` `Seedance 2.5 Flash 720p` + `Alibaba Wan 3.0 1080P` 异构原生有声视频」四阶段工作流 JSON，支持默认双猫、自定义宠物实拍图/文字设定、指定剧情或按授权原片逆向还原。
 2. **解耦 RunningHub 外部平台工具集**（`tools/runninghub/`）：与核心创作 Skill 的 RSI 迭代物理隔离，独立提供：
    - **RH 鉴权**（`auth`）：标准 RFC 7591 + OAuth 2.1 PKCE（`S256`）浏览器/无头登录、自动续期、个人积分核验、一键注册 Agent MCP；
@@ -8,6 +8,22 @@
    - **基于 RH Workflow 生成内容及下载总装**（`generate` / `download` / `assemble`）：零消耗积分预检、锁定个人积分（`billingScope=personal`，零现金消耗）分阶段或全自动运行轮询、下载全部首帧 PNG 与有声分镜 MP4、按锁定 30fps 帧表自动执行 `1.0x` 原速硬切与 `-18 LUFS` 响度标准化合成最终竖屏成片 MP4。
 
 ---
+
+## 先写剧本，再决定画面和预算
+
+给 [导演与编剧子技能](skills/maoziqi-director-writer/SKILL.md) 一句想法和不能改的条件。它先比较两种故事走向，再把选中的一版写成可修改的[导演稿](skills/maoziqi-director-writer/references/plan.md)。从每次动作和反应决定停留多久。参阅[短片创作研究与试剪方法](docs/short-film-research.md)。
+
+已有导演稿时，以下命令只做本地编译和分镜复看。指定精确时长可在编译时加 `--seconds N`，偏一帧也会提示。用 `--view sound` 单独检查声音。导演笔记不会进入画布。
+
+```sh
+.venv/bin/python3 scripts/maoziqi_workflow_cli.py compile --director-plan director.json --out workflow.json
+.venv/bin/python3 scripts/maoziqi_workflow_cli.py review-cut --workflow workflow.json --view picture
+.venv/bin/python3 scripts/maoziqi_workflow_cli.py review-cut --workflow workflow.json --html preview.html
+```
+
+打开 `preview.html` 可按保留时长逐镜试读文字，切换画面和声音描述。配合 `--through` 或 `--span` 时，只导出选中的片段。页面可离线打开，未生成图片或音视频。
+
+也可选用嵌套写作引擎，运行 `generate --seconds 45 --plot "$PLOT" --pet-desc "$CAST" --out workflow.json`。时长可设为 30–60 的整数秒。该路径使用写作引擎额度，额外保存 `workflow.director.json`。不指定秒数时沿用原有采样方式。授权原片逆向不改写剧情。
 
 ## 开发与维护入口
 
@@ -46,7 +62,7 @@
 3. **本次执行目标**：是先在本地生成并审看分镜方案，还是确认分镜后继续推送到 RunningHub 生成并下载合成最终视频？
 
 ### 第四步：按我的回答分关卡推进（每道关口由我确认）
-1. **本地分镜生成与确认**：按我选定的角色与主题生成并编译 `workflow.json`（有 `codex`/`agy`/`claude` CLI 则调 `generate`，否则调 `sample-blueprint` 获取锁定帧表并由你按《导演手册》撰写四层分镜后 `compile`），用 `review-cut` 自检后向我展示分镜剧情梗概与总时长，支持我按需修改任意镜头。
+1. 30–60 秒新创先读 `skills/maoziqi-director-writer/SKILL.md`，将粗略想法扩成两种不同走向，保留我指定的角色、情绪和结局。推荐一版，按动作写导演稿，运行 `scripts/maoziqi_workflow_cli.py compile --director-plan director.json --out workflow.json`。若选择嵌套写作则改用 `generate --seconds N` 并传入本次剧情和角色。用 `review-cut` 分别复看画面、声音及全片，给我逐镜梗概、总时长和可调整的镜头。逆向按授权原片处理。
    本地复核时先调用 rh_workflow_budget 或 rh_tool.py generate budget --file <workflow.json> 估算积分。分开报告视频、图片和未知费用，超预算时先给精简方案。
 2. **线上画布创建与零扣费询价**：我确认分镜后，调用 `tools/runninghub/rh_tool.py workflow create --file <workflow.json> --estimate` 创建四阶段线上画布，向我汇报 `canvasId` 与预估积分（如需微调用 `workflow update-node` 或 `workflow sync`）。
 3. **分阶段可控出片、下载与成片总装**：经我确认积分消耗后，按我的偏好「先跑 `stage1-3` 下载定妆卡与首帧图给我过目 → 满意后再跑 `stage4` 生成有声视频」或「一键跑 `--target all --wait --download-dir <dir>`」（锁定 `billingScope=personal` 仅扣个人积分），最后调用 `rh_tool.py assemble` 按 30fps 锁定帧表执行 `1.0x` 原速硬切与 `-18 LUFS` 响度标准化，交付最终 `1080x1920` 竖屏成片 MP4。

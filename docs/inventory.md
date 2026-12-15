@@ -7,7 +7,11 @@
 | `SKILL.md` | 统一入口 | Agent 技能自动发现与工作流路由入口 | 必需 |
 | `references/maoziqi-style-bible.md` | 核心创作层（RSI） | 猫子柒风格田园宠物短片导演手册 | 必需 |
 | `references/rhtv-oneclick-workflow-spec.md` | 核心创作层（RSI） | 四阶段纯内生 `0→1` 画布拓扑与剪辑预算规范 | 必需 |
-| `templates/corpus_statistical_priors.json` | 核心创作层（RSI） | 20 部实测分镜帧表分布与 `wan3` 模型席位先验 | 必需 |
+| `skills/maoziqi-director-writer/` | 核心创作层 | 子技能、故事推演、导演稿格式 | 新创 |
+| `scripts/director_plan.py` | 核心创作层 | 导演稿校验与四层分镜映射 | 必需 |
+| `templates/review-cut.html` | 核心创作层 | 离线分镜文字试读页 | HTML 导出时必需 |
+| `tests/test_director.py` | 离线测试 | 导演稿时长、交界、返修及隐私 | 测试必需 |
+| `templates/corpus_statistical_priors.json` | 核心创作层（RSI） | 20 部实测分镜帧表分布与 `wan3` 模型席位先验 | 随机节奏 |
 | `scripts/maoziqi_workflow_cli.py` | 核心创作层（RSI） | 蓝图采样、生成、按序复看、确定性编译与匿名评测 | 必需 |
 | `scripts/pure_zero_validators.py` | 核心创作层（RSI） | 零外部私有仓库依赖的纯内生 `0→1` 双门禁校验器 | 必需 |
 | `references/runninghub-platform-tools.md` | 外部平台工具层 | RunningHub 鉴权、画布增改、出片下载与总装指南 | 必需 |

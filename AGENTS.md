@@ -5,6 +5,7 @@
 ## 一、两大解耦层边界
 
 1. **核心创作层（RSI 进化域，零平台 API 耦合）**：
+   - `skills/maoziqi-director-writer/` 与 `scripts/director_plan.py` 负责 30–60 秒短片的编剧、排演和导演稿转换。研究材料留在 `docs/`，不作为创作样片。
    - `references/maoziqi-style-bible.md`：导演创作手册（角色解剖力学、乡野空间换气、冲突导火索、延时边界、多场次同期声）。
    - `references/rhtv-oneclick-workflow-spec.md`：四阶段纯内生 `0→1` 拓扑与 30fps 原速剪辑预算规范。
    - `templates/corpus_statistical_priors.json`：纯数值分镜帧表与异构模型席位统计先验。

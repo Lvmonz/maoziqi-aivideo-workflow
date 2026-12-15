@@ -8,7 +8,10 @@ flowchart LR
         C["纯数值节奏先验<br/>corpus_statistical_priors.json"]
         D["编译器与复核器<br/>maoziqi_workflow_cli.py"]
         E["纯内生 0->1 双门禁<br/>pure_zero_validators.py"]
-        A & B & C --> D --> E
+        P["导演与编剧<br/>skills/maoziqi-director-writer"] --> T["导演稿转换<br/>director_plan.py"]
+        T --> D
+        C -.旧版随机节奏.-> D
+        A & B --> D --> E
     end
 
     WF[("标准交付契约<br/>workflow.json")]
@@ -31,8 +34,6 @@ flowchart LR
 
 ## 解耦设计收益
 
-1. **RSI 迭代零耦合**：核心创作层只关心如何把一个简短日常主题词（如“今天烤红薯”“今天熬梨膏”）编排成符合猫子柒实拍质感、解剖物理自洽、零外部素材注入的四阶段 `workflow.json`；当创作手册继续进化时，直接替换 `references/` 与 `scripts/maoziqi_workflow_cli.py` 即可，`tools/runninghub/` 无需任何改动。
-2. **全宿主 Agent 兼容**：
-   - 若本机装有 `codex`、`agy`（Antigravity）或 `claude`（Claude Code）CLI，可直接运行 `maoziqi_workflow_cli.py generate` 一键生成 `workflow.json`；
-   - 若运行在无嵌套 CLI 的 IDE Agent（如 Cursor / Windsurf）中，Agent 可直接调用 `maoziqi_workflow_cli.py sample-blueprint` 获取锁定帧表，由自身大模型按手册撰写四层 JSON 后调用 `compile` 与 `review-cut` 完成校验。
-3. **双形态平台操作**：任何 Agent 既可直接通过 `python3 tools/runninghub/rh_tool.py ...` CLI 调用 RunningHub 鉴权、画布增改与生成下载，也可通过 `tools/runninghub/rh_mcp_server.py` 以原生 MCP 工具方式调用。
+1. 创作手册、导演子技能和编译器独立演进。平台工具只读编译后的工作流。导演稿中的创作意图和切点说明仅保存在本地。
+2. 宿主可直接按故事排演动作、撰写导演稿并运行 `compile --director-plan`。嵌套写作引擎通过 `generate --seconds N` 使用同一套创作规范和转换器。原有随机帧表仍可通过 `sample-blueprint` 或不带时长的 `generate` 使用。
+3. 平台操作可用 `tools/runninghub/rh_tool.py` 或 `tools/runninghub/rh_mcp_server.py`。两者都能离线读取工作流试算视频费用。
